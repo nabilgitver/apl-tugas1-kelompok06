@@ -12,10 +12,10 @@ Tanggal pembaruan terakhir: 18 Desember 2026
 
 | ID | Item / topik | PIC | Status | Bukti / keluaran | Alasan / tindak lanjut |
 |---|---|---|---|---|---|
-| T01 | Struktur repo (`/adr`, `/diagram`, `/bukti`), README peta berkas, rekap status | Nabil | Tunda | Struktur folder di repo | Koordinator |
-| T02 | BAB I: latar belakang, masalah dan bukti riil (1.1) | Nabil | Tunda | Bagian 1.1 | Ambil dari U1 dan bukti wawancara |
-| T03 | BAB I: tujuan desain, jenis proyek, kriteria keberhasilan (1.2) | Nabil | Tunda | Bagian 1.2 | Baru |
-| T04 | BAB I: ruang lingkup dan stakeholder power/interest (1.3) | Nabil | Tunda | Bagian 1.3 | Kembangkan dari U1 |
+| T01 | Struktur repo (`/adr`, `/diagram`, `/bukti`), README peta berkas, rekap status | Nabil | Selesai | Struktur folder di repo | Koordinator |
+| T02 | BAB I: latar belakang, masalah dan bukti riil (1.1) | Nabil | Selesai | Bagian 1.1 | Ambil dari U1 dan bukti wawancara |
+| T03 | BAB I: tujuan desain, jenis proyek, kriteria keberhasilan (1.2) | Nabil | Selesai | Bagian 1.2 | Baru |
+| T04 | BAB I: ruang lingkup dan stakeholder power/interest (1.3) | Nabil | Selesai | Bagian 1.3 | Kembangkan dari U1 |
 | T05 | BAB II: fungsional utama dan use case terpilih, UC-01 dst (2.1) | Feri | Tunda | Bagian 2.1 | Baru |
 | T06 | BAB II: skenario QA enam bagian, QA-01 dst (2.2) | Feri | Tunda | Bagian 2.2 | Ambil dari U2 |
 | T07 | BAB II: utility tree, nilai H/M/L, penentuan ASR (H,H) | Feri | Tunda | Gambar utility tree | Baru |
