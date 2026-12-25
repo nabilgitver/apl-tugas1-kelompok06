@@ -20,3 +20,22 @@ SIAKAD UMI (siakad.umi.ac.id) [1] adalah sistem informasi akademik Universitas M
 | B-2 | Wawancara anggota kelompok dengan **[ISI: peran narasumber]** | Wawancara langsung | **[ISI: tanggal wawancara]** | Dokumentasi wawancara (foto) pada Lampiran B |
 
 *Tabel 1.1. Bukti masalah utama.*
+
+
+
+## 1.2 Tujuan desain
+
+Tujuan proyek ini adalah merancang arsitektur subsistem *Academic Management* SIAKAD UMI dengan metode *Attribute-Driven Design* (ADD) 3.0 [2] agar pergantian dosen pengampu menyebar ke seluruh data secara konsisten, tercatat, hanya dapat dilakukan pihak berwenang, dan terlihat oleh mahasiswa saat mereka membuka SIAKAD.
+
+| Aspek | Keterangan |
+|---|---|
+| Jenis proyek | Perancangan ulang (*brownfield*). SIAKAD UMI sudah beroperasi, sehingga rancangan ini mengusulkan perbaikan struktur pada subsistem yang ada, bukan sistem baru dari nol. |
+| Kedalaman | Rancangan tingkat arsitektur: 4+1 *views*, pola, pemetaan *deployment* dan cloud, serta evaluasi. Implementasi kode tidak termasuk. |
+| Metode | ADD 3.0 dengan 3–4 iterasi, evaluasi ATAM/SAAM yang disederhanakan, dan ADR untuk keputusan besar. |
+
+**Kriteria keberhasilan.** Angka berikut adalah **target rancangan**, belum hasil pengukuran:
+
+- Data dosen pengampu sinkron di semua modul dalam ≤ 2 menit setelah perubahan disimpan, dan 0 data berbeda setelah sinkron.
+- Dosen baru terlihat ≤ 1 menit setelah sinkron saat mahasiswa membuka ulang SIAKAD.
+- 100% perubahan dosen pengampu tercatat (siapa, kapan, dosen lama, dosen baru, alasan), dan 0 perubahan tanpa izin.
+- Semua driver prioritas tinggi terlacak ke iterasi, keputusan, diagram, dan hasil evaluasi.
