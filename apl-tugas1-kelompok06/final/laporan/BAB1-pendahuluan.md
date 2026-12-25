@@ -39,3 +39,34 @@ Tujuan proyek ini adalah merancang arsitektur subsistem *Academic Management* SI
 - Dosen baru terlihat ≤ 1 menit setelah sinkron saat mahasiswa membuka ulang SIAKAD.
 - 100% perubahan dosen pengampu tercatat (siapa, kapan, dosen lama, dosen baru, alasan), dan 0 perubahan tanpa izin.
 - Semua driver prioritas tinggi terlacak ke iterasi, keputusan, diagram, dan hasil evaluasi.
+
+
+
+
+## 1.3 Ruang lingkup dan stakeholder
+
+**Termasuk dalam lingkup:**
+
+- Sinkronisasi data dosen pengampu ke jadwal, KRS, presensi, nilai, dan hak input nilai.
+- Pencatatan setiap perubahan dosen pengampu beserta alasannya.
+- Pembatasan hak ubah dosen pengampu hanya untuk pihak berwenang, dengan persetujuan ketua jurusan.
+- Tampilan data dosen terbaru bagi mahasiswa saat membuka ulang SIAKAD.
+
+**Tidak termasuk dalam lingkup:**
+
+- Notifikasi langsung kepada mahasiswa (surel atau aplikasi). Rancangan ini hanya memastikan dosen baru terlihat saat SIAKAD dibuka ulang. Notifikasi menjadi tindak lanjut pada BAB VI.
+- Integrasi dengan sistem di luar SIAKAD dan migrasi data historis.
+- Implementasi kode dan pengujian keamanan terhadap sistem kampus.
+
+**Pemetaan stakeholder.** T berarti tinggi dan R berarti rendah. Penilaian power dan interest adalah **penilaian kelompok** berdasarkan peran masing-masing, bukan hasil survei.
+
+| Stakeholder | Peran | Power | Interest | Concern | Alasan penempatan | Strategi |
+|---|---|---|---|---|---|---|
+| Mahasiswa | Pengguna akhir | R | T | Data dosen benar dan cepat diketahui | Terdampak langsung, tetapi tidak memutuskan penggantian dosen | Informasikan |
+| Dosen pengampu lama | Pengguna | R | T | Hak akses dicabut tepat waktu, perubahan tercatat jelas | Terdampak langsung, tidak mengatur sistem | Informasikan |
+| Dosen pengampu baru | Pengguna | R | T | Segera mendapat akses kelas dan daftar mahasiswa | Perlu akses segera untuk mengajar dan menilai | Informasikan |
+| Admin akademik | Operator | T | T | Cukup sekali input dan data konsisten | Mengeksekusi perubahan dan menanggung kesalahan data | Kelola ketat |
+| Ketua jurusan | Pemberi persetujuan | T | T | Keputusan penggantian dapat diaudit | Menentukan sah atau tidaknya penggantian dosen | Kelola ketat |
+| Tim pengelola TI SIAKAD | Pengembang dan pengelola | T | T | Perubahan dan perawatan mudah, masalah mudah dilacak | Menentukan implementasi dan menanggung perawatan jangka panjang | Kelola ketat |
+
+*Tabel 1.2. Stakeholder, power/interest, dan concern.*
