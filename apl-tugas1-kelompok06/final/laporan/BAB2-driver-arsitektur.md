@@ -1,127 +1,198 @@
 # BAB II. DRIVER ARSITEKTUR
 
-Bab ini menetapkan driver arsitektur yang menjadi masukan *Attribute-Driven Design* (ADD) 3.0 [2] untuk subsistem *Academic Management* SIAKAD UMI (Universitas Muslim Indonesia). Driver terdiri atas tujuan desain, kebutuhan fungsional utama, atribut kualitas, batasan, dan *architectural concerns*. Semua angka adalah **target rancangan**, belum hasil pengukuran.
+Bab ini memuat langkah 1 ADD 3.0 [2]: meninjau masukan desain subsistem *Academic Management* SIAKAD UMI. Tujuan desain dan stakeholder mengacu pada BAB I. Seluruh ukuran respons adalah **target rancangan**, belum hasil pengukuran.
 
-## 2.1 Tujuan desain
+## 2.1 Kebutuhan fungsional utama
 
-Subsistem *Academic Management* mengelola kelas dan dosen pengampu, jadwal kuliah, Kartu Rencana Studi (KRS), dan nilai. Masalah yang ditangani adalah pergantian dosen pengampu menjelang kuliah perdana yang lambat tersebar, sehingga:
+**Tabel 2.1. Use case utama**
 
-1. Mahasiswa terlambat mengetahui pergantian.
-2. Nama dosen di jadwal, presensi, dan nilai berbeda.
-3. Tidak ada jejak siapa yang mengganti dan kapan.
+| ID | Use case | Deskripsi | Alasan arsitektural |
+|---|---|---|---|
+| UC-01 | Mengajukan pergantian dosen | Admin akademik memilih kelas, dosen pengganti, dan alasan | Titik masuk tunggal perubahan data |
+| UC-02 | Menyetujui atau menolak pergantian | Ketua jurusan meninjau pengajuan | Menuntut status pengajuan dan otorisasi berbasis peran |
+| UC-03 | Menyinkronkan data dosen | Sistem menyebarkan perubahan ke jadwal, KRS, presensi, nilai, dan hak input nilai | Melibatkan banyak modul dan harus tahan gagal |
+| UC-04 | Melihat data dosen terbaru | Mahasiswa dan dosen baru membuka SIAKAD | Memengaruhi strategi pembacaan data dan *cache* |
+| UC-05 | Menelusuri riwayat pergantian | Ketua jurusan dan tim TI melihat jejak perubahan | Menuntut penyimpanan riwayat terpisah dari data berjalan |
 
-Tujuan desain adalah agar pergantian dosen pengampu tersebar secara konsisten, tercatat, hanya dapat dilakukan pihak berwenang, dan terlihat oleh mahasiswa saat membuka SIAKAD. Proyek ini bersifat perancangan ulang (*brownfield*) pada tingkat arsitektur.
+## 2.2 Skenario atribut kualitas dan utility tree
 
-| Stakeholder | Concern utama |
+Atribut mengacu pada ISO/IEC 25010 [3] dan skenario ditulis dalam enam bagian [4].
+
+**Tabel 2.2. QA-01: *Functional suitability* (kebenaran fungsional)**
+
+Sumber target/asumsi: kriteria keberhasilan BAB I.
+
+| Aspek | Isian |
 |---|---|
-| Mahasiswa | Data dosen benar dan cepat diketahui |
-| Dosen pengampu lama | Hak akses dicabut tepat waktu dan perubahan tercatat jelas |
-| Dosen pengampu baru | Segera mendapat akses kelas dan daftar mahasiswa |
-| Admin akademik | Cukup sekali input dan data konsisten |
-| Ketua jurusan | Keputusan penggantian dapat diaudit |
-| Tim pengelola TI SIAKAD | Sistem mudah dirawat dan masalah mudah dilacak |
+| Sumber | Ketua jurusan |
+| Stimulus | Menyetujui pergantian dosen |
+| Artefak | Data jadwal, KRS, presensi, nilai, dan hak input nilai |
+| Lingkungan | Operasi normal |
+| Respons | Semua modul memakai dosen baru |
+| Ukuran respons | Sinkron ≤ 2 menit sejak disetujui; 0 data berbeda |
 
-*Tabel 2.1. Stakeholder dan concern.*
+Metode pengujian: Setujui pergantian pada data uji, lalu bandingkan dosen di semua modul setelah 2 menit.
 
-## 2.2 Kebutuhan fungsional utama
+**Tabel 2.3. QA-02: *Performance efficiency* (perilaku waktu)**
 
-| ID | Use case | Aktor | Deskripsi singkat |
-|---|---|---|---|
-| UC-1 | Mengajukan pergantian dosen pengampu | Admin akademik | Memilih kelas, dosen pengganti, dan alasan, lalu mengirim pengajuan |
-| UC-2 | Menyetujui atau menolak pergantian | Ketua jurusan | Meninjau pengajuan; perubahan berlaku hanya setelah disetujui |
-| UC-3 | Menyinkronkan data dosen pengampu | Sistem | Menyebarkan perubahan ke jadwal, KRS, presensi, nilai, dan hak input nilai |
-| UC-4 | Melihat data dosen terbaru | Mahasiswa, dosen baru | Melihat dosen pengampu yang berlaku; dosen baru juga melihat kelas dan daftar mahasiswa |
-| UC-5 | Menelusuri riwayat pergantian | Ketua jurusan, tim TI | Melihat pelaku, waktu, dosen lama, dosen baru, dan alasan |
+Sumber target/asumsi: kriteria keberhasilan BAB I.
 
-*Tabel 2.2. Kebutuhan fungsional utama.*
+| Aspek | Isian |
+|---|---|
+| Sumber | Mahasiswa |
+| Stimulus | Membuka ulang SIAKAD setelah sinkronisasi |
+| Artefak | Tampilan jadwal dan KRS |
+| Lingkungan | Halaman pernah dibuka sebelumnya |
+| Respons | Dosen baru ditampilkan |
+| Ukuran respons | Terlihat ≤ 1 menit setelah sinkron |
 
-## 2.3 Skenario atribut kualitas
+Metode pengujian: Ukur selang antara sinkron selesai dan tampilnya dosen baru, dengan *cache* aktif.
 
-| Bagian | QA-1 Konsistensi data | QA-2 Kemutakhiran tampilan | QA-3 Keamanan |
-|---|---|---|---|
-| Sumber stimulus | Ketua jurusan | Mahasiswa | Pengguna tanpa hak ubah |
-| Stimulus | Menyetujui pergantian dosen | Membuka ulang SIAKAD setelah sinkronisasi | Mencoba mengubah atau menyetujui dosen pengampu |
-| Artefak | Data jadwal, KRS, presensi, nilai, dan hak input nilai | Tampilan jadwal dan KRS | Fungsi pergantian dosen |
-| Lingkungan | Operasi normal | Halaman pernah dibuka sebelumnya | Operasi normal |
-| Respons | Semua modul memakai dosen baru; hak input nilai dipindahkan | Dosen pengampu baru ditampilkan | Permintaan ditolak dan percobaan dicatat |
-| Ukuran respons | Sinkron ≤ 2 menit sejak disetujui; 0 data berbeda | Terlihat ≤ 1 menit setelah sinkron | 0 perubahan tanpa izin |
+**Tabel 2.4. QA-03: *Security* (integritas)**
 
-*Tabel 2.3. Skenario konsistensi, kemutakhiran, dan keamanan.*
+Sumber target/asumsi: kriteria keberhasilan BAB I.
 
-| Bagian | QA-4 Auditabilitas | QA-5 Keandalan sinkronisasi | QA-6 Kemudahan modifikasi |
-|---|---|---|---|
-| Sumber stimulus | Admin akademik atau ketua jurusan | Kegagalan internal | Tim pengelola TI |
-| Stimulus | Mengajukan, menyetujui, atau menolak pergantian | Satu modul gagal menerima perubahan | Menambah modul yang memakai data dosen pengampu |
-| Artefak | Catatan riwayat perubahan | Proses sinkronisasi | Struktur subsistem |
-| Lingkungan | Operasi normal | Modul tujuan tidak tersedia sementara | Tahap pengembangan |
-| Respons | Pelaku, waktu, dosen lama, dosen baru, alasan, dan status dicatat | Kegagalan dideteksi, pengiriman diulang, modul belum sinkron ditandai | Modul dihubungkan tanpa mengubah logika pergantian dosen |
-| Ukuran respons | 100% tercatat | 0 perubahan hilang; sinkron ≤ 2 menit setelah modul pulih | 0 perubahan kode pada modul lain yang sudah ada |
+| Aspek | Isian |
+|---|---|
+| Sumber | Pengguna tanpa hak ubah |
+| Stimulus | Mencoba mengubah atau menyetujui dosen pengampu |
+| Artefak | Fungsi pergantian dosen |
+| Lingkungan | Operasi normal |
+| Respons | Permintaan ditolak dan percobaan dicatat |
+| Ukuran respons | 0 perubahan tanpa izin |
 
-*Tabel 2.4. Skenario auditabilitas, keandalan, dan kemudahan modifikasi.*
+Metode pengujian: Uji setiap peran terhadap setiap operasi pergantian.
 
-## 2.4 Batasan (*constraints*)
+**Tabel 2.5. QA-04: *Security* (akuntabilitas)**
 
-| ID | Batasan | Pengaruh terhadap rancangan |
-|---|---|---|
-| CON-1 | SIAKAD UMI sudah beroperasi | Perbaikan harus dapat diterapkan bertahap |
-| CON-2 | SIAKAD diakses melalui web (siakad.umi.ac.id) | Data terbaru tampil tanpa aplikasi tambahan |
-| CON-3 | Mekanisme internal SIAKAD tidak dapat diamati kelompok | Struktur sistem saat ini diperlakukan sebagai asumsi |
-| CON-4 | Pergantian dosen wajib disetujui ketua jurusan (aturan rancangan) | Diperlukan status pengajuan sebelum data berlaku |
-| CON-5 | Notifikasi langsung, integrasi luar, dan migrasi data historis di luar lingkup | Perubahan dilihat saat SIAKAD dibuka ulang |
-| CON-6 | Tanpa implementasi kode atau pengujian terhadap sistem kampus | Target dinilai lewat analisis skenario |
+Sumber target/asumsi: kriteria keberhasilan BAB I.
 
-*Tabel 2.5. Batasan rancangan.*
+| Aspek | Isian |
+|---|---|
+| Sumber | Admin akademik atau ketua jurusan |
+| Stimulus | Mengajukan, menyetujui, atau menolak pergantian |
+| Artefak | Log riwayat perubahan |
+| Lingkungan | Operasi normal |
+| Respons | Pelaku, waktu, dosen lama, dosen baru, alasan, dan status dicatat |
+| Ukuran respons | 100% tindakan tercatat |
 
-## 2.5 *Architectural concerns*
+Metode pengujian: Cocokkan jumlah tindakan uji dengan jumlah dan isi entri log.
 
-| ID | Concern | Pertanyaan yang harus dijawab |
-|---|---|---|
-| CRN-1 | Sumber kebenaran data | Modul mana pemilik data dosen pengampu, dan bagaimana modul lain membacanya? |
-| CRN-2 | Kegagalan sebagian | Apa yang terjadi jika hanya sebagian modul diperbarui? |
-| CRN-3 | Jejak data lama | Bagaimana presensi dan nilai yang diisi dosen lama tetap tercatat atas namanya? |
-| CRN-4 | Data usang di tampilan | Bagaimana mencegah *cache* menampilkan dosen lama? |
-| CRN-5 | Perubahan bersamaan | Bagaimana menangani dua pengajuan untuk kelas yang sama? |
-| CRN-6 | Penerapan bertahap | Bagaimana perbaikan diterapkan tanpa mengganggu layanan akademik? |
+**Tabel 2.6. QA-05: *Reliability* (pemulihan)**
 
-*Tabel 2.6. Architectural concerns.*
+Sumber target/asumsi: asumsi kelompok untuk menjaga QA-01.
 
-CRN-1 berangkat dari asumsi bahwa data dosen disimpan atau ditampilkan terpisah di tiap modul. Asumsi ini perlu diuji pada tahap perancangan.
+| Aspek | Isian |
+|---|---|
+| Sumber | Kegagalan internal |
+| Stimulus | Satu modul gagal menerima perubahan |
+| Artefak | Proses sinkronisasi |
+| Lingkungan | Modul tujuan tidak tersedia sementara |
+| Respons | Kegagalan dideteksi dan pengiriman diulang |
+| Ukuran respons | 0 perubahan hilang; sinkron ≤ 2 menit setelah modul pulih |
 
-## 2.6 Prioritas driver
+Metode pengujian: Matikan satu modul uji, setujui perubahan, hidupkan kembali, lalu ukur waktu pemulihan.
 
-T = tinggi, S = sedang, R = rendah. Nilai merupakan penilaian kelompok, bukan hasil survei.
+**Tabel 2.7. QA-06: *Maintainability* (kemudahan modifikasi)**
 
-| Prioritas | Skenario | Kepentingan bisnis | Kesulitan teknis | Alasan |
+Sumber target/asumsi: asumsi kelompok dari concern tim TI.
+
+| Aspek | Isian |
+|---|---|
+| Sumber | Tim pengelola TI |
+| Stimulus | Menambah modul yang memakai data dosen pengampu |
+| Artefak | Struktur subsistem |
+| Lingkungan | Tahap pengembangan |
+| Respons | Modul dihubungkan tanpa mengubah logika pergantian |
+| Ukuran respons | 0 modul lama yang perlu diubah kodenya |
+
+Metode pengujian: Telaah daftar berkas yang berubah saat menambah modul contoh.
+
+### Utility tree
+
+Notasi: (kepentingan bisnis, kesulitan teknis); H = tinggi, M = sedang, L = rendah.
+
+```mermaid
+flowchart LR
+  U[Utility] --> F[Functional suitability]
+  U --> P[Performance efficiency]
+  U --> S[Security]
+  U --> R[Reliability]
+  U --> M[Maintainability]
+  F --> F1[Konsistensi antarmodul] --> Q1["QA-01 (H,H)"]
+  P --> P1[Kemutakhiran tampilan] --> Q2["QA-02 (H,M)"]
+  S --> S1[Integritas] --> Q3["QA-03 (H,M)"]
+  S --> S2[Akuntabilitas] --> Q4["QA-04 (H,L)"]
+  R --> R1[Pemulihan] --> Q5["QA-05 (H,H)"]
+  M --> M1[Modifikasi] --> Q6["QA-06 (M,M)"]
+```
+
+**Gambar 2.1. Utility tree subsistem Academic Management.**
+
+**Tabel 2.8. Prioritas skenario**
+
+| Atribut | Penyempurnaan | ID QA | Penting / sulit | Alasan |
 |---|---|---|---|---|
-| 1 | QA-1 Konsistensi | T | T | Inti masalah dan melibatkan banyak modul |
-| 2 | QA-5 Keandalan | T | T | Kegagalan sinkronisasi memunculkan data berbeda |
-| 3 | QA-3 Keamanan | T | S | Perubahan tanpa izin memengaruhi hak input nilai |
-| 4 | QA-2 Kemutakhiran | T | S | Mengatasi keterlambatan informasi |
-| 5 | QA-4 Auditabilitas | T | R | Mengatasi ketiadaan jejak dengan mekanisme sederhana |
-| 6 | QA-6 Kemudahan modifikasi | S | S | Mendukung perawatan jangka panjang |
+| Functional suitability | Konsistensi | QA-01 | H / H | Inti masalah; melibatkan banyak modul |
+| Reliability | Pemulihan | QA-05 | H / H | Kegagalan sinkronisasi memunculkan data berbeda |
+| Security | Integritas | QA-03 | H / M | Berdampak pada hak input nilai |
+| Performance efficiency | Kemutakhiran | QA-02 | H / M | Mengatasi keterlambatan informasi |
+| Security | Akuntabilitas | QA-04 | H / L | Penting, mekanismenya relatif sederhana |
+| Maintainability | Modifikasi | QA-06 | M / M | Untuk perawatan jangka panjang |
 
-*Tabel 2.7. Prioritas skenario atribut kualitas.*
+QA-01 dan QA-05 bernilai (H,H) sehingga menjadi ASR utama. Nilai merupakan penilaian kelompok.
 
-## 2.7 Keterlacakan dan rencana iterasi
+## 2.3 Kendala
 
-| Masalah | Use case | Atribut kualitas | Concern |
+**Tabel 2.9. Kendala**
+
+| ID | Kendala | Sumber | Dampak desain |
 |---|---|---|---|
-| Terlambat tahu | UC-4 | QA-2 | CRN-4 |
-| Data tidak sinkron | UC-3 | QA-1, QA-5 | CRN-1, CRN-2, CRN-3 |
-| Tanpa jejak dan kendali | UC-1, UC-2, UC-5 | QA-3, QA-4 | CRN-5 |
+| CON-01 | SIAKAD UMI sudah beroperasi | Kondisi proyek | Penerapan harus bertahap |
+| CON-02 | Akses pengguna melalui web | siakad.umi.ac.id [1] | Data terbaru tampil tanpa aplikasi tambahan |
+| CON-03 | Mekanisme internal tidak dapat diamati | Kelompok hanya pengguna | Struktur saat ini diperlakukan sebagai asumsi |
+| CON-04 | Pergantian wajib disetujui ketua jurusan | Ruang lingkup (BAB I) | Perlu status pengajuan |
+| CON-05 | Tanpa notifikasi langsung, integrasi luar, dan migrasi historis | Ruang lingkup (BAB I) | Perubahan dilihat saat SIAKAD dibuka ulang |
+| CON-06 | Tanpa implementasi kode dan pengujian sistem kampus | Ruang lingkup (BAB I) | Evaluasi berbasis analisis skenario |
 
-*Tabel 2.8. Keterlacakan masalah ke driver.*
+## 2.4 Concern arsitektural
 
-| Iterasi | Tujuan | Driver yang ditangani |
-|---|---|---|
-| 1 | Menetapkan struktur subsistem dan kepemilikan data | UC-3, QA-1, QA-6, CON-1, CON-3, CRN-1, CRN-6 |
-| 2 | Merancang sinkronisasi andal dan tampilan mutakhir | UC-3, UC-4, QA-1, QA-2, QA-5, CON-2, CON-5, CRN-2, CRN-4 |
-| 3 | Merancang persetujuan, otorisasi, dan pencatatan | UC-1, UC-2, UC-5, QA-3, QA-4, CON-4, CRN-3, CRN-5 |
+**Tabel 2.10. Concern**
 
-*Tabel 2.9. Rencana iterasi ADD 3.0.*
+| ID | Concern | Jenis | Catatan |
+|---|---|---|---|
+| CRN-01 | Sumber kebenaran data dosen | Internal | Asumsi data terpisah antarmodul perlu diuji |
+| CRN-02 | Penanganan kegagalan sebagian | Umum | Pengulangan dan penandaan modul tertinggal |
+| CRN-03 | Jejak presensi dan nilai lama | Internal | Tetap tercatat atas dosen lama |
+| CRN-04 | *Cache* menampilkan data usang | Internal | Perlu kebijakan pembatalan |
+| CRN-05 | Pengajuan bersamaan untuk satu kelas | Internal | Perlu kendali konkurensi |
+| CRN-06 | Penerapan bertahap | Internal | Tidak mengganggu periode KRS |
+| CRN-07 | *Logging* dan pemantauan | Umum | Kegagalan mudah dilacak |
+| CRN-08 | Modularitas | Umum | Batas tanggung jawab antarmodul jelas |
 
-CON-6 berlaku pada seluruh iterasi.
+## 2.5 Daftar driver terpilih
+
+**Tabel 2.11. Daftar driver**
+
+| ID | Jenis | Ringkasan | Prioritas | Status |
+|---|---|---|---|---|
+| QA-01 | Atribut kualitas | Konsistensi data | Utama | Belum ditangani |
+| QA-05 | Atribut kualitas | Pemulihan sinkronisasi | Utama | Belum ditangani |
+| QA-03 | Atribut kualitas | Integritas perubahan | Tinggi | Belum ditangani |
+| QA-02 | Atribut kualitas | Kemutakhiran tampilan | Tinggi | Belum ditangani |
+| QA-04 | Atribut kualitas | Akuntabilitas | Tinggi | Belum ditangani |
+| QA-06 | Atribut kualitas | Kemudahan modifikasi | Sedang | Belum ditangani |
+| UC-01–UC-03 | Fungsional | Pengajuan, persetujuan, sinkronisasi | Tinggi | Belum ditangani |
+| UC-04, UC-05 | Fungsional | Tampilan terbaru dan riwayat | Sedang | Belum ditangani |
+| CON-01–CON-06 | Kendala | Batas rancangan | Wajib | Belum ditangani |
+| CRN-01, CRN-02 | Concern | Kepemilikan data dan kegagalan | Tinggi | Belum ditangani |
 
 ## Referensi
 
-[2] H. Cervantes dan R. Kazman, *Designing Software Architectures: A Practical Approach*. Boston: Addison-Wesley, 2016.
+[1] Universitas Muslim Indonesia, "SIAKAD UMI." [Online]. Available: https://siakad.umi.ac.id
+
+[2] H. Cervantes and R. Kazman, *Designing Software Architectures: A Practical Approach*. Boston, MA, USA: Addison-Wesley, 2016.
+
+[3] *Systems and software engineering — SQuaRE — Product quality model*, ISO/IEC 25010:2023.
+
+[4] L. Bass, P. Clements, and R. Kazman, *Software Architecture in Practice*, 4th ed. Boston, MA, USA: Addison-Wesley, 2021.
