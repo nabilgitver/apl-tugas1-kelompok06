@@ -23,10 +23,10 @@ Status: Belum / Draf / Selesai. Perbarui tabel ini setiap ada perubahan.
 | Kode | Bagian | Berkas | Penanggung jawab | Status |
 |---|---|---|---|---|
 | BAB I | Pendahuluan | `laporan/BAB1-pendahuluan.md` | Nabil | Selesai |
-| BAB II | Driver arsitektur | `laporan/BAB2-driver.md` | Feri, Agim | Belum |
+| BAB II | Driver arsitektur | `laporan/BAB2-driver.md` | Feri | Selesai |
 | BAB III | Iterasi ADD 3.0 | `laporan/BAB3-iterasi.md` | Tedsua, Agim, Marshandy | Belum |
 | BAB IV | Desain, diagram, dan views | `laporan/BAB4-desain.md` dan `diagram/` | Marshandy, Nabil, Agim, Tedsua | Belum |
-| BAB V | Evaluasi, ADR, dan pelacakan | `laporan/BAB5-evaluasi.md` dan `adr/` | Feri, Agim | Belum |
+| BAB V | Evaluasi, ADR, dan pelacakan | `laporan/BAB5-evaluasi.md` dan `adr/` | Feri | Selesai |
 | BAB VI | Penutup | `laporan/BAB6-penutup.md` | Marshandy | Belum |
 | Pustaka | Daftar pustaka IEEE (min. 5) | `laporan/daftar-pustaka.md` | Marshandy | Belum |
 | Lamp. A | ADR lengkap | `lampiran/A-adr.md` | Agim | Belum |
