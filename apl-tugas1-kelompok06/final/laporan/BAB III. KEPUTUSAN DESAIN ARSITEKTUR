@@ -1,0 +1,23 @@
+# BAB III. KEPUTUSAN DESAIN ARSITEKTUR
+
+Bab ini menerapkan metode *Attribute-Driven Design* (ADD) 3.0 [1]. Perancangan dimulai dari driver prioritas tinggi pada BAB II dan menghasilkan keputusan arsitektur yang didokumentasikan sebagai ADR.
+
+## 3.1 Peta Iterasi ADD
+
+Keputusan disusun dalam empat iterasi sebagai berikut:
+
+| Iterasi | Fokus | Driver utama | Hasil yang diharapkan |
+|---|---|---|---|
+| 1 | Struktur keseluruhan subsistem | QA-01, QA-05, QA-06, CRN-01 | Struktur *layered* dan *event-driven*, Modul Pengampuan, dan sumber tunggal data dosen |
+| 2 | Modul Kelas-Dosen dan *Event Bus* | QA-01, QA-02, QA-05 | Mekanisme perubahan dan sinkronisasi berbasis event |
+| 3 | Keamanan, hak akses, dan audit log | QA-03, QA-04, UC-01–UC-03 | RBAC, persetujuan, dan jejak perubahan |
+| 4 | Deployment dan cloud | CON-01, CON-02, QA-05 | Pemetaan komponen ke IaaS/PaaS dan penerapan bertahap |
+
+**Gambar 3.1. Peta iterasi ADD.**
+
+```mermaid
+flowchart LR
+    D[Driver utama] --> I1[Iterasi 1:<br/>Struktur keseluruhan]
+    I1 --> I2[Iterasi 2:<br/>Modul dan Event Bus]
+    I2 --> I3[Iterasi 3:<br/>Keamanan dan audit]
+    I3 --> I4[Iterasi 4:<br/>Deployment dan cloud]
