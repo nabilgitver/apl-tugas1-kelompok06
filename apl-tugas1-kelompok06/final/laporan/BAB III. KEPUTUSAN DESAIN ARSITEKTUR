@@ -1,6 +1,6 @@
 # BAB III. KEPUTUSAN DESAIN ARSITEKTUR
 
-Bab ini menerapkan pendekatan *Attribute-Driven Design* (ADD) 3.0 untuk merancang subsistem *Academic Management* pada SIAKAD Universitas Muslim Indonesia (UMI) [1]. Permasalahan dan ruang lingkup mengacu pada BAB I, sedangkan kebutuhan fungsional, skenario atribut kualitas, kendala, dan *concern* mengacu pada BAB II.
+Bab ini menerapkan pendekatan *Attribute-Driven Design* (ADD) 3.0 untuk merancang subsistem *Academic Management* pada SIAKAD Universitas Muslim Indonesia (UMI) [1] menggunakan metode ADD 3.0 [2]. Permasalahan dan ruang lingkup mengacu pada BAB I, sedangkan kebutuhan fungsional, skenario atribut kualitas, kendala, dan *concern* mengacu pada BAB II.
 
 Rancangan ini secara khusus menangani proses pergantian dosen pengampu. Ruang lingkup tidak mencakup notifikasi langsung, integrasi dengan sistem eksternal, migrasi data historis, maupun implementasi kode program.
 
@@ -91,7 +91,7 @@ Keputusan yang dipilih adalah menjadikan Modul Pengampuan sebagai sumber tunggal
 
 Alternatif yang dipertimbangkan adalah menyimpan salinan data dosen pada setiap modul dan melakukan sinkronisasi secara berkala.
 
-Alternatif pertama dipilih karena dapat mengurangi kemungkinan perbedaan data dan memusatkan aturan pergantian dosen pada satu modul.
+Modul Pengampuan sebagai pemilik tunggal dipilih karena dapat mengurangi kemungkinan perbedaan data dan memusatkan aturan pergantian dosen pada satu modul.
 
 Konsekuensinya, Modul Pengampuan menjadi komponen penting dalam sistem sehingga memerlukan mekanisme pemantauan dan pemulihan apabila terjadi gangguan.
 
@@ -103,7 +103,29 @@ Alternatif sinkronisasi langsung ke seluruh modul tidak dipilih karena kegagalan
 
 Sebagai gantinya, rancangan menggunakan pola *Publish-Subscribe* agar setiap modul dapat menerima informasi perubahan melalui event tanpa harus bergantung secara langsung pada Modul Pengampuan.
 
-### 3.2.3 Verifikasi Iterasi
+### 3.2.3 Ringkasan Langkah 2–7
+
+**Tabel 3.1. Langkah ADD iterasi 1**
+
+| Langkah | Hasil |
+|---|---|
+| 2. Tujuan iterasi | Menetapkan struktur subsistem dan pemilik data dosen (QA-01, QA-05, QA-06, CRN-01, CON-01) |
+| 3. Elemen yang disempurnakan | Subsistem *Academic Management* secara keseluruhan |
+| 4. Konsep desain | *Modular Layered Architecture*, *Event-Driven*, satu pemilik data (Tabel 3.2) |
+| 5. Instansiasi | Modul Pengampuan, lima lapisan, antarmuka event `InstructorChanged`, adaptor modul lama |
+| 6. Sketsa dan keputusan | Pembagian lapisan pada 3.2.2, ADR-001, ADR-002 |
+| 7. Analisis | Lihat 3.2.4 |
+
+**Tabel 3.2. Alternatif per driver iterasi 1**
+
+| Driver | Alternatif dipilih | Alternatif ditolak | Alasan |
+|---|---|---|---|
+| QA-01, CRN-01 | Satu pemilik data | Salinan per modul dengan sinkronisasi berkala | Salinan membuka peluang data berbeda |
+| QA-05 | Event tersimpan di *outbox* | Publikasi langsung setelah *commit* | Event dapat hilang bila proses gagal di antara keduanya |
+| QA-06 | *Publish-Subscribe* | Panggilan langsung antarmodul | Modul baru akan mengubah logika pergantian |
+| CON-01 | *Modular Layered* bertahap | *Microservices* | Kompleksitas dan biaya pengelolaan lebih tinggi |
+
+### 3.2.4 Verifikasi Iterasi
 
 ADR-001 dan ADR-002 menangani QA-01 dengan mengurangi kemungkinan perbedaan nama dosen antar modul serta menyediakan mekanisme penyebaran perubahan.
 
@@ -132,7 +154,7 @@ Ukuran keberhasilan rancangan yang digunakan adalah:
 
 Modul Pengampuan menyimpan perubahan data aktif dan mencatat event dalam tabel *Transactional Outbox* pada transaksi basis data yang sama.
 
-Relay bertugas membaca data dari tabel outbox dan menerbitkannya ke *Event Bus*.
+Relay bertugas membaca data dari tabel outbox setiap 5 detik dan menerbitkannya ke *Event Bus*.
 
 Setiap pelanggan (*event consumer*) memproses event secara idempoten sehingga pengiriman ulang event tidak menyebabkan pembaruan data secara berulang.
 
@@ -204,6 +226,27 @@ Apabila suatu modul masih belum tersedia, event tetap dipertahankan dalam antrea
 Umur event yang belum berhasil diproses juga dipantau untuk mengetahui adanya keterlambatan sinkronisasi.
 
 Penerapan bertahap menggunakan adaptor pada modul lama sehingga modul tersebut dapat diarahkan untuk membaca referensi dari Modul Pengampuan tanpa harus menghentikan keseluruhan operasi SIAKAD.
+
+### 3.3.5 Ringkasan Langkah 2–7
+
+**Tabel 3.3. Langkah ADD iterasi 2**
+
+| Langkah | Hasil |
+|---|---|
+| 2. Tujuan iterasi | Menyebarkan perubahan, menjaga tampilan mutakhir, dan memulihkan kegagalan (QA-01, QA-02, QA-05, UC-03, UC-04, CRN-02, CRN-04) |
+| 3. Elemen yang disempurnakan | Modul Pengampuan, *Integration Layer*, dan *cache* |
+| 4. Konsep desain | *Transactional Outbox*, konsumen idempoten, *retry*, pembatalan *cache* dengan TTL (Tabel 3.4) |
+| 5. Instansiasi | Event Relay (membaca tiap 5 detik), Event Bus, pelanggan per modul, TTL 30 detik, jeda ulang maksimal 30 detik |
+| 6. Sketsa dan keputusan | Gambar 3.2, ADR-002, ADR-003 |
+| 7. Analisis | Memadai secara rancangan, belum diuji (BAB V) |
+
+**Tabel 3.4. Alternatif per driver iterasi 2**
+
+| Driver | Alternatif dipilih | Alternatif ditolak | Alasan |
+|---|---|---|---|
+| QA-01 | Penyebaran asinkron melalui event | Pembaruan sinkron semua modul dalam satu proses | Satu modul gagal menghambat seluruh pergantian |
+| QA-05, CRN-02 | *Retry* otomatis dan konsumen idempoten | Perbaikan manual oleh operator | Target pemulihan 2 menit sulit dipenuhi |
+| QA-02, CRN-04 | Pembatalan *cache* dan TTL 30 detik | TTL saja atau tanpa *cache* | TTL saja menunggu kedaluwarsa; tanpa *cache* menambah beban basis data |
 
 ## 3.4 Iterasi 3 — Persetujuan, Keamanan, dan Audit
 
@@ -368,7 +411,7 @@ Namun, selama masa transisi masih terdapat kemungkinan modul lama menyimpan sali
 
 ## 3.6 Matriks Pelacakan Keputusan
 
-**Tabel 3.1. Pelacakan Driver, Iterasi, dan Keputusan Arsitektur**
+**Tabel 3.5. Pelacakan Driver, Iterasi, dan Keputusan Arsitektur**
 
 | Driver | Masukan BAB I/II | Iterasi | Keputusan | Mekanisme Rancangan | Verifikasi |
 |---|---|---|---|---|---|
@@ -416,4 +459,6 @@ Hasil verifikasi selanjutnya akan dibandingkan dengan skenario kualitas pada BAB
 
 ## Referensi
 
-[1] H. Cervantes and R. Kazman, *Designing Software Architectures: A Practical Approach*, 3rd ed. Boston, MA, USA: Addison-Wesley, 2022.
+[1] Universitas Muslim Indonesia, "SIAKAD UMI." [Online]. Available: https://siakad.umi.ac.id
+
+[2] H. Cervantes and R. Kazman, *Designing Software Architectures: A Practical Approach*. Boston, MA, USA: Addison-Wesley, 2016.
