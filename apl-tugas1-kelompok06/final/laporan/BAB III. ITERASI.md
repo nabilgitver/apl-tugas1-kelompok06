@@ -1,6 +1,6 @@
 # BAB III. KEPUTUSAN DESAIN ARSITEKTUR
 
-Bab ini menerapkan pendekatan *Attribute-Driven Design* (ADD) 3.0 untuk merancang subsistem *Academic Management* pada SIAKAD Universitas Muslim Indonesia (UMI) [1] menggunakan metode ADD 3.0 [2]. Permasalahan dan ruang lingkup mengacu pada BAB I, sedangkan kebutuhan fungsional, skenario atribut kualitas, kendala, dan *concern* mengacu pada BAB II.
+Bab ini menerapkan pendekatan *Attribute-Driven Design* (ADD) 3.0 [2] untuk merancang subsistem *Academic Management* pada SIAKAD Universitas Muslim Indonesia (UMI) [1]. Permasalahan dan ruang lingkup mengacu pada BAB I, sedangkan kebutuhan fungsional, skenario atribut kualitas, kendala, dan *concern* mengacu pada BAB II.
 
 Rancangan ini secara khusus menangani proses pergantian dosen pengampu. Ruang lingkup tidak mencakup notifikasi langsung, integrasi dengan sistem eksternal, migrasi data historis, maupun implementasi kode program.
 
