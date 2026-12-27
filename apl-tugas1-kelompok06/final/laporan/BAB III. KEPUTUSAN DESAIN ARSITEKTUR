@@ -1,23 +1,187 @@
 # BAB III. KEPUTUSAN DESAIN ARSITEKTUR
 
-Bab ini menerapkan metode *Attribute-Driven Design* (ADD) 3.0 [1]. Perancangan dimulai dari driver prioritas tinggi pada BAB II dan menghasilkan keputusan arsitektur yang didokumentasikan sebagai ADR.
+Bab ini menerapkan *Attribute-Driven Design* (ADD) 3.0 untuk merancang subsistem *Academic Management* SIAKAD UMI [1]. Masalah dan ruang lingkup diambil dari BAB I, sedangkan kebutuhan fungsional, skenario atribut kualitas, kendala, dan *concern* diambil dari BAB II.
 
-## 3.1 Peta Iterasi ADD
+Rancangan ini khusus menangani pergantian dosen pengampu dan tidak mencakup notifikasi langsung, integrasi luar, migrasi data historis, maupun implementasi kode. Keputusan ditulis sebagai rancangan perbaikan untuk sistem yang sudah beroperasi (*brownfield*), bukan sebagai klaim hasil pengukuran aktual.
 
-Keputusan disusun dalam empat iterasi sebagai berikut:
+## 3.1 Masukan dan urutan iterasi
 
-| Iterasi | Fokus | Driver utama | Hasil yang diharapkan |
-|---|---|---|---|
-| 1 | Struktur keseluruhan subsistem | QA-01, QA-05, QA-06, CRN-01 | Struktur *layered* dan *event-driven*, Modul Pengampuan, dan sumber tunggal data dosen |
-| 2 | Modul Kelas-Dosen dan *Event Bus* | QA-01, QA-02, QA-05 | Mekanisme perubahan dan sinkronisasi berbasis event |
-| 3 | Keamanan, hak akses, dan audit log | QA-03, QA-04, UC-01–UC-03 | RBAC, persetujuan, dan jejak perubahan |
-| 4 | Deployment dan cloud | CON-01, CON-02, QA-05 | Pemetaan komponen ke IaaS/PaaS dan penerapan bertahap |
+Tujuan utama rancangan adalah memastikan pergantian dosen pengampu disetujui ketua jurusan, disebarkan secara konsisten, dicatat, dan terlihat oleh pengguna. Dari BAB I, target yang menjadi acuan adalah sinkronisasi ≤ 2 menit, tampilan dosen baru ≤ 1 menit, 100% tindakan tercatat, dan 0 perubahan tanpa izin.
+
+Dari BAB II, QA-01 dan QA-05 merupakan skenario (H,H) dan diprioritaskan pada iterasi awal. QA-03, QA-02, dan QA-04 diprioritaskan sebagai kualitas tinggi, sedangkan QA-06 diprioritaskan pada tingkat sedang. Kendala CON-01 dan CON-02 mewajibkan penerapan bertahap pada web SIAKAD yang sudah beroperasi.
+
+| Iterasi | Fokus | Driver utama | Langkah desain | Hasil |
+|---|---|---|---|---|
+| 1 | Struktur keseluruhan dan kepemilikan data | QA-01, QA-05, QA-06, CRN-01, CON-01 | Memilih gaya arsitektur, menyusun modul, menetapkan sumber tunggal data | Modul Pengampuan dan batas tanggung jawab |
+| 2 | Sinkronisasi dan kemutakhiran tampilan | QA-01, QA-02, QA-05, UC-03, UC-04, CRN-02, CRN-04 | Memilih mekanisme penyebaran, pembatalan *cache*, dan pemulihan | *Transactional outbox*, pelanggan event, dan TTL |
+| 3 | Otorisasi dan akuntabilitas | QA-03, QA-04, UC-01–UC-03, CRN-03, CON-04 | Menentukan status persetujuan, RBAC, dan jejak perubahan | Alur persetujuan, *access control*, dan log audit |
+| 4 | Deployment dan penerapan bertahap | QA-05, UC-03, CON-01, CON-02, CON-05, CON-06 | Memetakan komponen dan tahap migrasi | Pemetaan IaaS/PaaS, pemantauan, dan rollout bertahap |
 
 **Gambar 3.1. Peta iterasi ADD.**
 
 ```mermaid
 flowchart LR
-    D[Driver utama] --> I1[Iterasi 1:<br/>Struktur keseluruhan]
-    I1 --> I2[Iterasi 2:<br/>Modul dan Event Bus]
-    I2 --> I3[Iterasi 3:<br/>Keamanan dan audit]
-    I3 --> I4[Iterasi 4:<br/>Deployment dan cloud]
+  D["Driver BAB I–II"] --> I1["Iterasi 1<br/>Struktur dan kepemilikan data"]
+  I1 --> I2["Iterasi 2<br/>Sinkronisasi dan cache"]
+  I2 --> I3["Iterasi 3<br/>Persetujuan dan audit"]
+  I3 --> I4["Iterasi 4<br/>Deployment dan penerapan"]
+  I1 --> V["Verifikasi elemen dan konektor"]
+  I2 --> V
+  I3 --> V
+  I4 --> V
+Pada setiap iterasi digunakan pola ADD: meninjau tujuan rancangan, memilih elemen arsitektur, memilih pola, mencatat keputusan, dan memeriksa instansiasi terhadap QA serta kendala. Berkas referensi BAB I dan BAB II diperlakukan sebagai basis keputusan.
+
+3.2 Iterasi 1 — Struktur keseluruhan dan kepemilikan data
+3.2.1 Tujuan dan stimulus
+Iterasi pertama menangani QA-01 dan QA-05 sebagai ASR utama, QA-06 sebagai kemampuan modifikasi, serta CRN-01 tentang sumber kebenaran data dosen. Stimulus utama adalah persetujuan pergantian dosen pada UC-02.
+
+Respons rancangan harus menghasilkan satu perubahan sah yang dapat digunakan oleh jadwal, KRS, presensi, nilai, dan hak input nilai. CON-01 mewajibkan rancangan diterapkan bertahap karena SIAKAD sudah beroperasi.
+
+Karena CON-03 menyatakan mekanisme internal belum dapat diamati, rancangan perlu memasukkan adaptor bagi modul lama yang menyimpan atau menampilkan salinan data sendiri.
+
+3.2.2 Elemen yang ditetapkan
+Elemen utama adalah Modul Pengampuan sebagai pemilik data dosen pengampu. Modul ini mengelola pengajuan, persetujuan, status aktif dosen untuk suatu kelas, dan penerbitan perubahan.
+
+Modul jadwal, KRS, presensi, dan nilai tetap bertanggung jawab atas proses operasionalnya, tetapi tidak menjadi pemilik nama dosen pengampu.
+
+Rancangan memakai pendekatan modular berlapis:
+
+lapisan antarmuka menerima permintaan dari admin, ketua jurusan, dosen, dan mahasiswa;
+lapisan aplikasi mengorkestrasi use case dan penerapan aturan penggantian;
+lapisan domain menjaga aturan kelas-dosen dan status pengajuan;
+lapisan data menyimpan data aktif dan riwayat perubahan;
+lapisan integrasi menyebarkan perubahan ke modul lain.
+Pemisahan ini membatasi perubahan pada Modul Pengampuan dan memungkinkan modul baru terhubung tanpa mengubah logika pergantian yang sudah ada.
+
+ADR-001: Satu pemilik data dosen pengampu. Pilihan (a) adalah Modul Pengampuan sebagai sumber tunggal. Alternatif (b) adalah menyimpan salinan dosen pada setiap modul dengan sinkronisasi berkala.
+
+Pilihan (a) dipilih karena mengurangi perbedaan data dan memusatkan aturan pergantian. Akibatnya, Modul Pengampuan menjadi komponen kritikal dan harus mempunyai pemulihan serta pemantauan.
+
+ADR-002: Sinkronisasi perubahan berbasis event. Setelah perubahan disetujui, Modul Pengampuan menulis perubahan dan event dalam satu transaksi basis data.
+
+Alternatif sinkron langsung ke semua modul ditolak karena kegagalan satu modul dapat menghentikan keseluruhan proses. Rancangan event memakai pola publish-subscribe agar modul baru dapat berlangganan tanpa mengubah modul lama.
+
+3.2.3 Verifikasi iterasi
+ADR-001 dan ADR-002 menangani QA-01 dengan mengurangi kemungkinan nama dosen berbeda dan menyediakan mekanisme penyebaran. QA-05 mulai ditangani melalui pemisahan sumber perubahan dan pola outbox. QA-06 ditangani melalui batas tanggung jawab Modul Pengampuan dan format event yang stabil.
+
+3.3 Iterasi 2 — Sinkronisasi, cache, dan pemulihan
+3.3.1 Tujuan dan stimulus
+Iterasi kedua menangani perilaku sinkronisasi ketika terjadi kegagalan. Stimulus QA-01 adalah persetujuan pergantian oleh ketua jurusan, sedangkan stimulus QA-05 adalah kegagalan sementara satu modul tujuan. Stimulus QA-02 adalah mahasiswa membuka SIAKAD setelah sinkronisasi.
+
+Ukuran rancangan adalah:
+
+sinkronisasi selesai ≤ 2 menit setelah perubahan disimpan;
+dosen baru ditampilkan ≤ 1 menit setelah sinkronisasi;
+tidak ada perubahan yang hilang;
+modul yang terlambat diperbarui setelah pulih.
+3.3.2 Mekanisme sinkronisasi
+Modul Pengampuan menyimpan perubahan aktif dan mencatat event dalam transactional outbox yang sama dengan transaksi basis data. Relay membaca outbox dan menerbitkan event ke event bus. Setiap pelanggan memproses event secara idempoten agar pengulangan tidak menghasilkan pembaruan ganda.
+
+Urutan pemrosesan rancangan:
+
+admin mengajukan pergantian melalui UC-01;
+ketua jurusan menyetujui melalui UC-02;
+Modul Pengampuan mengubah data aktif dan menulis log serta event dalam satu transaksi;
+relay menerbitkan event;
+modul jadwal, KRS, presensi, nilai, dan hak input nilai memperbarui referensinya;
+pelanggan mencatat hasil dan mengirim ulang event yang gagal dengan jeda ≤ 30 detik.
+Gambar 3.2. Urutan sinkronisasi pergantian dosen.
+
+Loading
+Persetujuan mengubah data aktif, menghasilkan jejak audit, dan memicu penyebaran ke semua modul.
+
+3.3.3 Strategi cache
+ADR-003: Pembatalan cache dengan TTL 30 detik. Tampilan jadwal dan KRS menggunakan cache, tetapi setiap event InstructorChanged membatalkan entri kelas yang bersangkutan. Sebagai pengaman, TTL maksimum ditetapkan 30 detik.
+
+Alternatif tanpa cache dapat menaikkan beban basis data saat banyak mahasiswa membuka jadwal. Alternatif cache tanpa pembatalan ditolak karena dosen lama dapat tetap ditampilkan melebihi target satu menit.
+
+TTL 30 detik berarti dosen baru seharusnya terlihat paling lambat 30 detik setelah sinkronisasi pada cache yang mengikuti mekanisme ini. Target ≤ 1 menit pada BAB I dengan demikian tercapai secara rancangan.
+
+3.3.4 Pemulihan kegagalan
+Untuk QA-05, event yang gagal dikirim ulang. Konsumen dipastikan idempoten menggunakan kunci ID event. Jika modul tetap tidak tersedia, urutan relay dijeda kembali dan umur event dipantau.
+
+Penerapan bertahap memakai adaptor untuk modul lama sehingga modul lama dapat dipindahkan ke referensi Modul Pengampuan tanpa menghentikan operasi seluruh SIAKAD.
+
+3.4 Iterasi 3 — Persetujuan, keamanan, dan audit
+3.4.1 Tujuan dan stimulus
+Iterasi ketiga menangani UC-01 sampai UC-03, QA-03, dan QA-04. Pengguna tanpa hak ubah harus ditolak saat mencoba mengubah atau menyetujui pergantian.
+
+Admin akademik dapat mengajukan pergantian, ketua jurusan dapat menyetujui atau menolak, dan tim TI tidak dianggap otomatis sebagai pemberi persetujuan.
+
+Kendala CON-04 mewajibkan pengajuan mendapat persetujuan ketua jurusan. CRN-03 memastikan penggantian dosen tidak mengubah jejak presensi dan nilai lama.
+
+3.4.2 RBAC dan status pengajuan
+ADR-004: Persetujuan ketua jurusan dan RBAC pada sisi server. Pemeriksaan hak dilakukan pada lapisan aplikasi, bukan hanya pada antarmuka.
+
+Peran	Mengajukan	Menyetujui	Menolak	Melihat riwayat
+Admin akademik	Ya	Tidak	Tidak	Ya
+Ketua jurusan	Tidak	Ya	Ya	Ya
+Dosen lama / dosen baru	Tidak	Tidak	Tidak	Ya, sesuai data relevan
+Mahasiswa	Tidak	Tidak	Tidak	Hanya dosen aktif
+Tim TI SIAKAD	Tidak	Tidak	Tidak	Ya, untuk operasi
+Pengajuan memakai status Draf → Menunggu persetujuan → Disetujui/Ditolak. Status Disetujui menjadi satu-satunya status yang memicu perubahan aktif dan event sinkronisasi.
+
+Transaksi persetujuan memeriksa apakah pengajuan masih menunggu dan kelas belum mempunyai perubahan yang bersamaan. CRN-05 ditangani dengan kendali konkurensi pada status pengajuan dan kunci kelas.
+
+3.4.3 Audit dan jejak historis
+ADR-005: Log audit append-only dalam transaksi persetujuan. Setiap tindakan pengajuan, persetujuan, penolakan, atau kegagalan otorisasi dicatat dengan pelaku, waktu, dosen lama, dosen baru, alasan, status, dan ID pengajuan.
+
+Log audit disimpan terpisah dari data dosen aktif sehingga UC-05 dapat menelusuri riwayat tanpa mengubah status berjalan. Log hanya dapat ditambah, bukan diperbarui atau dihapus melalui aplikasi.
+
+Catatan akademik lama, seperti presensi dan nilai, tetap menautkan dosen lama yang berpengampu pada waktu kejadian. Perubahan aktif dan log audit ditempatkan dalam satu transaksi. Akses langsung ke basis data dibatasi agar kontrol tidak dapat dilewati.
+
+3.5 Iterasi 4 — Deployment, cloud, dan penerapan bertahap
+3.5.1 Tujuan dan stimulus
+Iterasi keempat memetakan rancangan ke lingkungan web SIAKAD dan menangani CON-01, CON-02, QA-05, dan CON-06. Pemetaan dibuat agar pengguna tetap mengakses SIAKAD melalui web dan perubahan dapat diterapkan bertahap tanpa periode KRS terganggu.
+
+3.5.2 Pemetaan komponen
+Modul Pengampuan, modul lama, event relay, cache, dan log audit dipetakan pada satu deployment awal untuk mempertahankan kemudahan operasi sistem brownfield.
+
+Konfigurasi infrastruktur yang disarankan:
+
+layanan aplikasi web pada IaaS atau PaaS yang sudah digunakan SIAKAD;
+basis data relasional untuk data aktif, outbox, dan log;
+cache terkelola atau cache internal dengan TTL;
+broker pesan atau layanan antrian sebagai event bus;
+pemantauan umur outbox, kegagalan pelanggan, dan waktu sinkronisasi.
+Pemilihan IaaS/PaaS harus disesuaikan dengan kapasitas dan kebijakan TI SIAKAD. Pengujian keamanan sistem kampus dan integrasi luar tidak dilakukan pada ruang lingkup ini.
+
+Gambar 3.3. Pemetaan deployment bertahap.
+
+Loading
+3.5.3 Strategi penerapan
+Penerapan dimulai dari Modul Pengampuan sebagai sumber aktif, diikuti adaptor untuk modul yang menyalin data dosen. Modul lama tidak perlu diubah sekaligus bila dapat berlangganan event atau membaca API Modul Pengampuan.
+
+Tahapan penerapan:
+
+aktifkan penyimpanan dan audit pengajuan pada lingkungan uji;
+gunakan Modul Pengampuan sebagai sumber bacaan untuk satu kelas atau satu jurusan;
+aktifkan relay dan pantau umur event serta kegagalan pelanggan;
+hubungkan jadwal, KRS, presensi, nilai, dan hak input nilai;
+perluas penerapan setelah konsistensi target memenuhi pengujian rancangan.
+Strategi ini mengurangi gangguan pada periode operasional, tetapi memerlukan periode sementara saat modul lama dapat menyimpan salinan. Adaptor harus dipantau agar data lama tidak menjadi sumber kebenaran baru.
+
+3.6 Matriks pelacakan keputusan
+Tabel 3.1. Pelacakan driver, iterasi, dan keputusan
+
+Driver	Masukan BAB I/II	Iterasi	Keputusan	Mekanisme rancangan	Verifikasi
+QA-01	Konsistensi ≤ 2 menit, 0 data berbeda	1–2	ADR-001, ADR-002	Sumber tunggal dan outbox	Bandingkan dosen pada semua modul
+QA-05	0 hilang, pemulihan ≤ 2 menit	1–2, 4	ADR-002	Relay, retry, konsumen idempoten	Matikan satu pelanggan lalu pulihkan
+QA-03	0 perubahan tanpa izin	3	ADR-004	RBAC dan persetujuan ketua jurusan	Uji matriks peran
+QA-04	100% tindakan tercatat	3	ADR-005	Log append-only dalam transaksi	Cocokkan tindakan uji dan entri
+QA-02	Dosen baru terlihat ≤ 1 menit	2	ADR-003	Pembatalan cache dan TTL 30 detik	Ukur tampilan setelah sinkronisasi
+QA-06	Modul lama tidak perlu diubah	1–2	ADR-001, ADR-002	Batas modul dan publish-subscribe	Telaah berkas saat menambah pelanggan
+UC-01–UC-03	Pengajuan, persetujuan, sinkronisasi	1–3	ADR-002, ADR-004, ADR-005	Alur status, event, dan audit	Uji use case end-to-end
+UC-04–UC-05	Tampilan terbaru dan riwayat	2–3	ADR-003, ADR-005	Cache dan penyimpanan riwayat	Buka tampilan dan telusuri riwayat
+CON-01	SIAKAD sudah beroperasi	1, 4	ADR-001, penerapan bertahap	Adaptor dan rollout bertahap	Uji pada subset kelas/jurusan
+CON-02	Akses pengguna melalui web	2, 4	ADR-003	Cache dan tampilan web	Uji halaman jadwal dan KRS
+CON-04	Persetujuan ketua jurusan	3	ADR-004	Status Menunggu dan Disetujui	Uji alur persetujuan
+CRN-01	Sumber kebenaran data dosen	1	ADR-001	Modul Pengampuan	Inventarisasi pemilik dan salinan data
+CRN-02	Penanganan kegagalan sebagian	2	ADR-002	Outbox, retry, pelanggan idempoten	Uji kegagalan modul tujuan
+3.7 Ringkasan keputusan dan trade-off
+Keputusan utama meningkatkan konsistensi dan akuntabilitas, tetapi menambah ketergantungan pada Modul Pengampuan serta komponen relay dan event bus. Untuk mengendalikan risiko, rancangan menyediakan pemantauan, retry, pelanggan idempoten, cache dengan TTL, dan penerapan bertahap.
+
+Keputusan ini harus dibaca sebagai rancangan, bukan bukti kinerja. Keberhasilan aktual memerlukan prototipe atau akses pada arsitektur SIAKAD yang saat ini tidak tersedia. Hasil verifikasi akan dibandingkan dengan BAB II dan dilaporkan pada BAB V.
+
+Referensi
+[1] H. Cervantes and R. Kazman, Designing Software Architectures: A Practical Approach, 3rd ed. Boston, MA, USA: Addison-Wesley, 2022.
