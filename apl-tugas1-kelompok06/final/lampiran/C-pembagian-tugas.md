@@ -41,7 +41,7 @@ Tanggal pembaruan terakhir: 18 Desember 2026
 | T25c | BAB IV: pola desain 3 beserta diagram kelas | Tedsua | Tunda | Gambar kelas pola 3 | Baru |
 | T26 | BAB IV: komponen, antarmuka, model cloud IaaS/PaaS/SaaS (4.3) | Marshandy | Tunda | Bagian 4.3 | Baru |
 | T27 | BAB V: evaluasi ATAM/SAAM, risiko, sensitivitas, trade-off (5.1) | Feri | Tunda | Bagian 5.1 | Ambil dari U6 |
-| T28 | ADR-001 dan ADR kedua (bagian 5.2 dan folder `/adr`) | Agim | Tunda | Berkas di `/adr` | Ambil dari U7 |
+| T28 | ADR-001 dan ADR kedua (bagian 5.2 dan folder `/adr`) | Agim | Selesai | Berkas di `/adr` | Ambil dari U7 |
 | T29 | Matriks pelacakan driver prioritas tinggi (5.3) | Feri | Tunda | Tabel pelacakan | Setelah BAB III–V selesai |
 | T30 | BAB VI: kesimpulan (maksimal 1 halaman) | Marshandy | Tunda | BAB VI | Paling akhir |
 | T31 | Daftar pustaka IEEE minimal 5, urutan kutipan, cek konsistensi | Marshandy | Tunda | Daftar pustaka | Setelah semua bab selesai |
