@@ -2,7 +2,7 @@
 
 - **Status:** Diusulkan
 - **Tanggal:** 27-12-2026
-- **Pengambil keputusan:** Agim 
+- **Pengambil keputusan:** Agim  
 
 ## Context
 
