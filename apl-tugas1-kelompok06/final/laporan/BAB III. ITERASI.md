@@ -318,6 +318,54 @@ Perubahan data aktif dan pencatatan log audit ditempatkan dalam satu transaksi a
 
 Akses langsung ke basis data juga dibatasi untuk mengurangi kemungkinan mekanisme kontrol aplikasi dilewati.
 
+
+### 3.4.4 Alternatif Desain yang Dipertimbangkan
+
+Pada iterasi ketiga, terdapat tiga kebutuhan utama yang perlu ditangani, yaitu pembatasan hak akses, pengendalian proses persetujuan, dan pencatatan riwayat perubahan.
+
+Alternatif desain yang dipertimbangkan adalah sebagai berikut.
+
+**Tabel 3.6. Alternatif Desain Iterasi 3**
+
+| Driver | Alternatif yang Dipilih | Alternatif yang Tidak Dipilih | Alasan |
+|---|---|---|---|
+| QA-03: Keamanan hak akses | RBAC dengan pemeriksaan pada sisi server | Pembatasan akses hanya melalui antarmuka pengguna | Pemeriksaan sisi server lebih tepat untuk mencegah pengguna mengakses fungsi tanpa kewenangan. |
+| CON-04: Persetujuan perubahan | Pengajuan oleh admin akademik dan persetujuan ketua jurusan | Admin akademik langsung mengubah dosen tanpa persetujuan | Setiap pergantian dosen harus memperoleh persetujuan ketua jurusan. |
+| CRN-03: Riwayat akademik | Mempertahankan riwayat dosen lama pada catatan presensi dan nilai | Mengubah seluruh riwayat mengikuti dosen baru | Perubahan dosen aktif tidak boleh mengubah catatan akademik yang sudah tersimpan. |
+| QA-04: Pencatatan perubahan | Log audit dengan pendekatan append-only | Log yang dapat diperbarui atau dihapus melalui aplikasi | Riwayat perubahan perlu dipertahankan agar dapat ditelusuri. |
+| CRN-05: Pengajuan bersamaan | Pemeriksaan status pengajuan dan kendali konkurensi berdasarkan kelas | Membiarkan beberapa pengajuan diproses tanpa pemeriksaan | Mencegah dua perubahan dosen pada kelas yang sama saling bertentangan. |
+
+### 3.4.5 Langkah Desain ADD Iterasi 3
+
+Tahapan desain pada iterasi ketiga dilakukan sebagai berikut.
+
+| Langkah ADD | Hasil Desain |
+|---|---|
+| 2. Menetapkan tujuan iterasi | Memastikan pergantian dosen hanya dilakukan oleh pengguna berwenang, memperoleh persetujuan ketua jurusan, dan tercatat dalam log audit. |
+| 3. Memilih elemen arsitektur | Modul Pengampuan, komponen otorisasi, pengelola status pengajuan, database, dan log audit. |
+| 4. Menentukan konsep desain | RBAC, persetujuan ketua jurusan, kendali konkurensi, dan log audit append-only. |
+| 5. Melakukan instansiasi | Admin akademik mengajukan perubahan, ketua jurusan menyetujui atau menolak, kemudian sistem menyimpan perubahan dan catatan audit. |
+| 6. Membuat sketsa dan mencatat keputusan | Menggunakan matriks hak akses, alur status pengajuan, serta keputusan ADR-004 dan ADR-005. |
+| 7. Melakukan analisis | Rancangan mendukung pembatasan hak akses dan pencatatan perubahan. Pengujian aktual masih diperlukan untuk memastikan target kualitas tercapai. |
+
+### 3.4.6 Hasil Iterasi 3
+
+Hasil iterasi ketiga adalah rancangan mekanisme keamanan dan akuntabilitas pada proses pergantian dosen pengampu. Admin akademik hanya dapat mengajukan perubahan, sedangkan keputusan persetujuan atau penolakan dilakukan oleh ketua jurusan.
+
+Setiap tindakan dicatat dalam log audit agar riwayat pergantian dosen dapat ditelusuri. Catatan presensi dan nilai yang telah dibuat sebelumnya tetap mempertahankan riwayat dosen yang terkait.
+
+**Tabel 3.7. Ketercapaian Target Iterasi 3**
+
+| Kebutuhan | Target | Mekanisme Rancangan |
+|---|---|---|
+| QA-03: Keamanan | 0 perubahan tanpa izin | RBAC dan persetujuan ketua jurusan |
+| QA-04: Audit | 100% perubahan tercatat | Log audit append-only |
+| CON-04: Persetujuan | Setiap pengajuan memperoleh persetujuan | Alur status pengajuan |
+| CRN-03: Riwayat akademik | Riwayat lama tetap terjaga | Pemisahan data dosen aktif dan catatan historis |
+| CRN-05: Pengajuan bersamaan | Tidak ada perubahan yang saling bertentangan | Pemeriksaan status dan kendali konkurensi |
+
+Dengan demikian, iterasi ketiga menghasilkan rancangan pengendalian akses, proses persetujuan, dan pencatatan riwayat perubahan. Hasil tersebut menjadi dasar bagi pemetaan komponen pada iterasi keempat.
+
 ## 3.5 Iterasi 4 — Deployment, Cloud, dan Penerapan Bertahap
 
 ### 3.5.1 Tujuan dan Stimulus
