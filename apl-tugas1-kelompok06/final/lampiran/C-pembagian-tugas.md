@@ -45,7 +45,7 @@ Tanggal pembaruan terakhir: 18 Desember 2026
 | T29 | Matriks pelacakan driver prioritas tinggi (5.3) | Feri | Tunda | Tabel pelacakan | Setelah BAB III–V selesai |
 | T30 | BAB VI: kesimpulan (maksimal 1 halaman) | Marshandy | Tunda | BAB VI | Paling akhir |
 | T31 | Daftar pustaka IEEE minimal 5, urutan kutipan, cek konsistensi | Marshandy | Tunda | Daftar pustaka | Setelah semua bab selesai |
-| T32 | Lampiran A (ADR lengkap) dan Lampiran B (bukti studi kasus, anonim) | Agim | Tunda | Lampiran A, B | Gabung dengan T28 |
+| T32 | Lampiran A (ADR lengkap) dan Lampiran B (bukti studi kasus, anonim) | Agim | Selesai | Lampiran A, B | Gabung dengan T28 |
 | T33 | Lampiran C, cover berlogo UMI, penyatuan PDF, pemeriksaan placeholder | Nabil | Tunda | PDF final | Format Calibri 11, margin 2 cm |
 
 **Rekap per status:** Selesai 0 · Tunda 35 · Gagal 0 · **Total 35**
