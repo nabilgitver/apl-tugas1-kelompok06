@@ -56,20 +56,26 @@ Evaluasi dilakukan tanpa prototipe, pengukuran, atau akses ke struktur internal 
 
 ## 5.2 Architecture Decision Record
 
-Format mengikuti Nygard [7]. Keputusan terbesar ditampilkan di sini; ADR-001 sampai ADR-005 dimuat lengkap di Lampiran A dan folder `/adr`.
+Architecture Decision Record (ADR) digunakan untuk mendokumentasikan keputusan penting dalam perancangan arsitektur, termasuk konteks permasalahan, alternatif yang dipertimbangkan, keputusan yang dipilih, serta konsekuensinya. Format dokumentasi mengikuti pendekatan Nygard [7].
 
-**Tabel 5.5. ADR-001**
+Keputusan arsitektur utama yang digunakan dalam rancangan pergantian dosen pengampu adalah sebagai berikut.
 
-| Aspek | Isian |
-|---|---|
-| Judul dan nomor | ADR-001: Satu pemilik data dosen pengampu |
-| Status dan tanggal | Diusulkan, 27 Desember 2026 |
-| Konteks | Nama dosen dapat berbeda antarmodul (QA-01, CRN-01). |
-| Alternatif | (a) Modul Pengampuan sebagai pemilik tunggal; (b) salinan per modul dengan sinkronisasi berkala. |
-| Keputusan | Memilih (a); modul lain merujuk ID kelas. |
-| Rasional | Mengurangi peluang perbedaan data dan memusatkan aturan pergantian. |
-| Konsekuensi | Konsistensi lebih kuat, tetapi Modul Pengampuan menjadi ketergantungan penting. |
-| Rujukan | BAB II; Nygard, "Documenting Architecture Decisions," 2011 |
+**Tabel 5.5. Ringkasan ADR**
+
+| Nomor | Judul Keputusan | Status | Ringkasan Keputusan |
+|---|---|---|---|
+| ADR-001 | Satu Pemilik Data Dosen Pengampu | Diusulkan | Menjadikan Modul Pengampuan sebagai sumber tunggal data dosen pengampu agar informasi antar modul tetap konsisten. |
+| ADR-002 | Sinkronisasi Perubahan Berbasis Event | Diusulkan | Menggunakan Transactional Outbox dan pola Publish-Subscribe untuk menyebarkan perubahan dosen ke modul akademik terkait. |
+
+**ADR-001: Satu Pemilik Data Dosen Pengampu**
+
+Modul Pengampuan ditetapkan sebagai pemilik utama data dosen pengampu (*Single Source of Truth*). Modul lain menggunakan referensi dari Modul Pengampuan sehingga tidak memiliki sumber data dosen aktif yang berdiri sendiri. Keputusan ini bertujuan mengurangi perbedaan informasi dosen antar modul. Konsekuensinya, Modul Pengampuan menjadi komponen penting yang harus dijaga ketersediaan dan keandalannya.
+
+**ADR-002: Sinkronisasi Perubahan Berbasis Event**
+
+Perubahan dosen pengampu disebarkan menggunakan pola *Publish-Subscribe* dengan dukungan *Transactional Outbox*. Perubahan data dan pencatatan event disimpan dalam satu transaksi basis data. Event Relay kemudian menerbitkan event ke Event Bus agar modul akademik terkait dapat memperbarui referensi dosen. Keputusan ini mengurangi ketergantungan langsung antarmodul, tetapi membutuhkan pemantauan relay, penanganan pengiriman ulang, dan konsumen yang idempoten.
+
+Dokumentasi lengkap ADR-001 dan ADR-002 disimpan pada folder `/adr`. Seluruh ADR yang digunakan dalam rancangan juga dihimpun pada Lampiran A.
 
 ## 5.3 Pelacakan driver ke keputusan
 
