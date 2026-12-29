@@ -1,6 +1,6 @@
 # Final Project: Perancangan Arsitektur Perangkat Lunak dengan ADD 3.0
 
-**Kelompok III-6** · Layanan **SIAKAD UMI** (siakad.umi.ac.id) · Subsistem **Academic Management**
+**Kelompok III-6** ·  Layanan **SIAKAD UMI** (siakad.umi.ac.id) · Subsistem **Academic Management**
 
 Masalah utama: di detik-detik kuliah perdana dosen pengampu diganti, perubahan lambat tersebar ke seluruh data, dan mahasiswa tidak mendapatkan notifikasi. Proyek ini melanjutkan pekerjaan UTS (folder `uts`).
 
