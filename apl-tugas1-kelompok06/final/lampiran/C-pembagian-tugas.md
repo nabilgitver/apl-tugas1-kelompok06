@@ -20,12 +20,12 @@ Tanggal pembaruan terakhir: 18 Desember 2026
 | T06 | BAB II: skenario QA enam bagian, QA-01 dst (2.2) | Feri | Tunda | Bagian 2.2 | Ambil dari U2 |
 | T07 | BAB II: utility tree, nilai H/M/L, penentuan ASR (H,H) | Feri | Tunda | Gambar utility tree | Baru |
 | T08 | BAB II: kendala, CON-01 dst (2.3) | Feri | Tunda | Bagian 2.3 | Baru |
-| T09 | BAB II: concern, CRN-01 dst (2.4) | Agim | Tunda | Bagian 2.4 | Baru |
+| T09 | BAB II: concern, CRN-01 dst (2.4) | Agim | Selesai | Bagian 2.4 | Baru |
 | T10 | BAB II: daftar driver, prioritas dan status awal (2.5) | Feri | Tunda | Bagian 2.5 | Perbarui tiap iterasi |
 | T11 | BAB III: peta iterasi 3–4 iterasi (3.1) | Tedsua | Tunda | Bagian 3.1 | Setelah T12–T15 disepakati |
 | T12 | BAB III: iterasi 1 (struktur keseluruhan, layered + event-driven), langkah 2–7 | Tedsua | Tunda | Bagian 3.2 iterasi 1 | Minimal 2 alternatif per driver |
 | T13 | BAB III: iterasi 2 (Modul Kelas-Dosen dan Event Bus), langkah 2–7 | Tedsua | Tunda | Bagian 3.2 iterasi 2 | Ambil dari taktik U3 |
-| T14 | BAB III: iterasi 3 (keamanan, hak akses, audit log), langkah 2–7 | Agim | Tunda | Bagian 3.2 iterasi 3 | Baru |
+| T14 | BAB III: iterasi 3 (keamanan, hak akses, audit log), langkah 2–7 | Agim | Selesai | Bagian 3.2 iterasi 3 | Baru |
 | T15 | BAB III: iterasi 4 (deployment dan cloud), langkah 2–7 | Marshandy | Tunda | Bagian 3.2 iterasi 4 | Baru |
 | T16 | BAB IV: context diagram | Marshandy | Tunda | Gambar 4.1 | Dari diagram U5 |
 | T17 | BAB IV: use case diagram (+1 Scenario View) | Nabil | Tunda | Gambar use case | Cocokkan dengan T05 |
