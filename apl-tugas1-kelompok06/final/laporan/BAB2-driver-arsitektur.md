@@ -155,20 +155,26 @@ QA-01 dan QA-05 bernilai (H,H) sehingga menjadi ASR utama. Nilai merupakan penil
 | CON-05 | Tanpa notifikasi langsung, integrasi luar, dan migrasi historis | Ruang lingkup (BAB I) | Perubahan dilihat saat SIAKAD dibuka ulang |
 | CON-06 | Tanpa implementasi kode dan pengujian sistem kampus | Ruang lingkup (BAB I) | Evaluasi berbasis analisis skenario |
 
-## 2.4 Concern arsitektural
+## 2.4 Concern Arsitektural
 
-**Tabel 2.10. Concern**
+Concern arsitektural merupakan hal-hal yang perlu diperhatikan dalam perancangan sistem karena dapat memengaruhi keputusan desain dan kualitas sistem. Berdasarkan permasalahan dan kebutuhan yang telah dijelaskan sebelumnya, terdapat beberapa concern arsitektural sebagai berikut.
 
-| ID | Concern | Jenis | Catatan |
+**Tabel 2.10. Daftar Concern Arsitektural**
+
+| ID | Concern | Jenis | Dampak terhadap Rancangan |
 |---|---|---|---|
-| CRN-01 | Sumber kebenaran data dosen | Internal | Asumsi data terpisah antarmodul perlu diuji |
-| CRN-02 | Penanganan kegagalan sebagian | Umum | Pengulangan dan penandaan modul tertinggal |
-| CRN-03 | Jejak presensi dan nilai lama | Internal | Tetap tercatat atas dosen lama |
-| CRN-04 | *Cache* menampilkan data usang | Internal | Perlu kebijakan pembatalan |
-| CRN-05 | Pengajuan bersamaan untuk satu kelas | Internal | Perlu kendali konkurensi |
-| CRN-06 | Penerapan bertahap | Internal | Tidak mengganggu periode KRS |
-| CRN-07 | *Logging* dan pemantauan | Umum | Kegagalan mudah dilacak |
-| CRN-08 | Modularitas | Umum | Batas tanggung jawab antarmodul jelas |
+| CRN-01 | Sumber kebenaran data dosen pengampu | Internal | Perlu ditetapkan satu pemilik data agar informasi dosen pada jadwal, KRS, presensi, dan nilai tidak berbeda. |
+| CRN-02 | Penanganan kegagalan sinkronisasi sebagian | Umum | Sistem perlu mendeteksi modul yang gagal menerima perubahan, menyimpan status pemrosesan, dan melakukan pengiriman ulang. |
+| CRN-03 | Riwayat presensi dan nilai dosen lama | Internal | Pergantian dosen tidak boleh menghilangkan riwayat akademik yang telah tercatat atas dosen sebelumnya. |
+| CRN-04 | Cache menampilkan data dosen yang usang | Internal | Diperlukan mekanisme pembatalan cache dan batas waktu penyimpanan agar informasi terbaru dapat ditampilkan. |
+| CRN-05 | Pengajuan pergantian dosen secara bersamaan | Internal | Sistem perlu mengendalikan pengajuan yang bersamaan pada kelas yang sama agar tidak terjadi perubahan atau persetujuan yang saling bertentangan. |
+| CRN-06 | Penerapan pada SIAKAD yang sudah beroperasi | Internal | Perubahan arsitektur harus dilakukan secara bertahap dan tidak mengganggu kegiatan akademik, khususnya periode KRS. |
+| CRN-07 | Pencatatan dan pemantauan aktivitas | Umum | Sistem perlu mencatat tindakan perubahan dan kegagalan pemrosesan agar masalah dapat ditelusuri oleh pihak berwenang. |
+| CRN-08 | Batas tanggung jawab antarmodul | Umum | Setiap modul perlu memiliki tanggung jawab yang jelas agar perubahan pada proses pergantian dosen tidak menimbulkan ketergantungan berlebihan. |
+
+Concern tersebut menjadi pertimbangan dalam proses perancangan arsitektur pada BAB III. CRN-01 dan CRN-02 berkaitan dengan pengelolaan data dan mekanisme sinkronisasi. CRN-03, CRN-05, dan CRN-07 berkaitan dengan pengelolaan riwayat, persetujuan perubahan, serta pencatatan aktivitas. Sementara itu, CRN-04, CRN-06, dan CRN-08 berkaitan dengan pengelolaan cache, penerapan sistem secara bertahap, dan pembagian tanggung jawab antarmodul.
+
+Daftar concern ini digunakan sebagai dasar dalam menentukan keputusan desain agar proses pergantian dosen pengampu dapat berjalan dengan baik tanpa mengganggu proses akademik lainnya.
 
 ## 2.5 Daftar driver terpilih
 
