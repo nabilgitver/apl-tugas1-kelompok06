@@ -31,9 +31,9 @@ Tanggal pembaruan terakhir: 18 Desember 2026
 | T17 | BAB IV: use case diagram (+1 Scenario View) | Nabil | Tunda | Gambar use case | Cocokkan dengan T05 |
 | T18 | BAB IV: class diagram (Logical View) | Nabil | Tunda | Gambar class | Dari UML U5 |
 | T19 | BAB IV: blueprint arsitektur, component diagram, package diagram | Marshandy | Tunda | Gambar blueprint, component, package | Blueprint dari U5 |
-| T20 | BAB IV: sequence diagram | Agim | Tunda | Gambar sequence | Baru |
-| T21 | BAB IV: activity diagram | Agim | Tunda | Gambar activity | Baru |
-| T22 | BAB IV: state machine diagram | Agim | Tunda | Gambar state machine | Baru |
+| T20 | BAB IV: sequence diagram | Agim | Selesai | Gambar sequence | Baru |
+| T21 | BAB IV: activity diagram | Agim | Selesai | Gambar activity | Baru |
+| T22 | BAB IV: state machine diagram | Agim | Selesai | Gambar state machine | Baru |
 | T23 | BAB IV: deployment diagram (Physical View) | Marshandy | Tunda | Gambar deployment | Baru |
 | T24 | BAB IV: gaya dan pola arsitektur, gambar terpisah dari blueprint (4.2) | Tedsua | Tunda | Gambar gaya/pola | Dari pola U4 |
 | T25a | BAB IV: pola desain 1 beserta diagram kelas | Tedsua | Tunda | Gambar kelas pola 1 | Baru |
