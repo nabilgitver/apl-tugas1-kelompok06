@@ -192,3 +192,110 @@ classDiagram
 ### Referensi
 
 [8] E. Gamma, R. Helm, R. Johnson, and J. Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*. Reading, MA, USA: Addison-Wesley, 1994.
+
+## 4.3 Diagram Perilaku Sistem
+
+### 4.3.1 Sequence Diagram
+
+Sequence Diagram menggambarkan urutan interaksi antara pengguna dan komponen sistem dalam proses pergantian dosen pengampu. Proses dimulai ketika admin akademik mengajukan pergantian dosen, kemudian ketua jurusan melakukan persetujuan atau penolakan. Jika pengajuan disetujui, sistem memperbarui dosen aktif, mencatat perubahan pada log audit, dan menyimpan event `InstructorChanged` ke dalam *Transactional Outbox* untuk diteruskan ke modul akademik terkait.
+
+**Gambar 4.6. Sequence Diagram Pergantian Dosen Pengampu**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Admin as Admin Akademik
+    actor Ketua as Ketua Jurusan
+    participant UI as Antarmuka SIAKAD
+    participant Auth as Autentikasi dan RBAC
+    participant Pengampuan as Modul Pengampuan
+    participant DB as Database
+    participant Audit as Audit Log
+    participant Outbox as Transactional Outbox
+    participant Relay as Event Relay
+    participant Bus as Event Bus
+    participant Modul as Modul Akademik
+
+    Admin->>UI: Membuka menu pergantian dosen
+    UI->>Auth: Memeriksa hak akses
+    Auth-->>UI: Hak akses admin akademik valid
+
+    Admin->>UI: Mengisi data pergantian dosen dan alasan
+    UI->>Pengampuan: Mengirim pengajuan
+    Pengampuan->>DB: Memeriksa data kelas dan dosen
+    DB-->>Pengampuan: Data ditemukan dan valid
+    Pengampuan->>DB: Memeriksa pengajuan aktif pada kelas
+    DB-->>Pengampuan: Tidak ada konflik pengajuan
+
+    Pengampuan->>DB: Menyimpan pengajuan berstatus Draf
+    Pengampuan->>DB: Mengubah status menjadi Menunggu Persetujuan
+    Pengampuan->>Audit: Mencatat aktivitas pengajuan
+    Pengampuan-->>UI: Pengajuan berhasil dikirim
+    UI-->>Admin: Menampilkan status Menunggu Persetujuan
+
+    Ketua->>UI: Membuka daftar pengajuan
+    UI->>Auth: Memeriksa hak akses ketua jurusan
+    Auth-->>UI: Hak akses ketua jurusan valid
+    UI->>Pengampuan: Meminta detail pengajuan
+    Pengampuan->>DB: Mengambil data pengajuan
+    DB-->>Pengampuan: Mengirim detail pengajuan
+    Pengampuan-->>UI: Menampilkan detail pengajuan
+
+    alt Pengajuan disetujui
+        Ketua->>UI: Menyetujui pengajuan
+        UI->>Pengampuan: Mengirim keputusan persetujuan
+        Pengampuan->>Auth: Memvalidasi peran ketua jurusan
+        Auth-->>Pengampuan: Hak akses valid
+        Pengampuan->>DB: Memeriksa status dan versi pengajuan
+        DB-->>Pengampuan: Pengajuan masih menunggu persetujuan
+
+        Note over Pengampuan,Outbox: Perubahan disimpan dalam satu transaksi
+        Pengampuan->>DB: Memperbarui status menjadi Disetujui
+        Pengampuan->>DB: Memperbarui dosen pengampu aktif
+        Pengampuan->>Audit: Mencatat persetujuan dan perubahan
+        Pengampuan->>Outbox: Menyimpan event InstructorChanged
+        Outbox-->>Pengampuan: Transaksi berhasil disimpan
+
+        Pengampuan-->>UI: Persetujuan berhasil diproses
+        UI-->>Ketua: Menampilkan status Disetujui
+        UI-->>Admin: Menampilkan informasi pergantian dosen
+
+        Relay->>Outbox: Mengambil event yang belum diterbitkan
+        Outbox-->>Relay: Mengirim event InstructorChanged
+        Relay->>Bus: Menerbitkan event InstructorChanged
+        Bus->>Modul: Mengirim event ke modul pelanggan
+
+        loop Setiap modul pelanggan
+            Modul->>Modul: Memeriksa eventId
+            Modul->>DB: Memperbarui data terkait
+            DB-->>Modul: Status pemrosesan
+        end
+
+        Modul-->>Bus: Mengirim hasil pemrosesan
+        Bus-->>Relay: Meneruskan status pelanggan
+    else Pengajuan ditolak
+        Ketua->>UI: Menolak pengajuan dan mengisi alasan
+        UI->>Pengampuan: Mengirim keputusan penolakan
+        Pengampuan->>Auth: Memvalidasi peran ketua jurusan
+        Auth-->>Pengampuan: Hak akses valid
+        Pengampuan->>DB: Memeriksa status pengajuan
+        DB-->>Pengampuan: Pengajuan masih menunggu persetujuan
+        Pengampuan->>DB: Mengubah status menjadi Ditolak
+        Pengampuan->>Audit: Mencatat keputusan dan alasan penolakan
+        Pengampuan-->>UI: Penolakan berhasil diproses
+        UI-->>Ketua: Menampilkan status Ditolak
+        UI-->>Admin: Menampilkan informasi penolakan
+    end
+```
+
+**Penjelasan Sequence Diagram:**
+
+1. Admin akademik membuka menu pergantian dosen dan mengajukan perubahan dengan mengisi data kelas, dosen lama, dosen baru, serta alasan pergantian.
+2. Sistem memeriksa hak akses admin akademik melalui mekanisme RBAC, kemudian Modul Pengampuan memvalidasi data kelas, dosen, dan pengajuan aktif.
+3. Jika data valid, sistem menyimpan pengajuan dengan status Menunggu Persetujuan dan mencatat aktivitas tersebut pada Audit Log.
+4. Ketua jurusan membuka daftar pengajuan. Sistem memeriksa hak akses ketua jurusan sebelum menampilkan detail pengajuan.
+5. Jika pengajuan disetujui, sistem memperbarui status pengajuan dan dosen pengampu aktif. Perubahan data, catatan audit, serta event `InstructorChanged` disimpan dalam satu transaksi melalui *Transactional Outbox*.
+6. Event Relay mengambil event dari Outbox dan menerbitkannya ke Event Bus. Modul akademik yang berlangganan kemudian memproses event untuk memperbarui data terkait.
+7. Setiap modul pelanggan memeriksa `eventId` agar event yang sama tidak diproses berulang. Jika pengajuan ditolak, sistem mengubah status menjadi Ditolak dan mencatat alasan penolakan pada Audit Log.
+
+Diagram ini menunjukkan penerapan RBAC untuk pembatasan hak akses, pola State untuk pengelolaan status pengajuan, *Transactional Outbox* dan *Publish-Subscribe* untuk penyebaran perubahan, serta Audit Trail untuk mencatat aktivitas pergantian dosen. Riwayat presensi dan nilai yang telah tersimpan tetap mempertahankan keterkaitannya dengan dosen sebelumnya.
