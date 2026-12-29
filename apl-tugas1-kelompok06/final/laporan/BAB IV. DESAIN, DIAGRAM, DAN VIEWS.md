@@ -299,3 +299,155 @@ sequenceDiagram
 7. Setiap modul pelanggan memeriksa `eventId` agar event yang sama tidak diproses berulang. Jika pengajuan ditolak, sistem mengubah status menjadi Ditolak dan mencatat alasan penolakan pada Audit Log.
 
 Diagram ini menunjukkan penerapan RBAC untuk pembatasan hak akses, pola State untuk pengelolaan status pengajuan, *Transactional Outbox* dan *Publish-Subscribe* untuk penyebaran perubahan, serta Audit Trail untuk mencatat aktivitas pergantian dosen. Riwayat presensi dan nilai yang telah tersimpan tetap mempertahankan keterkaitannya dengan dosen sebelumnya.
+
+### 4.3.2 Activity Diagram
+
+Activity Diagram menggambarkan alur aktivitas dalam proses pergantian dosen pengampu berdasarkan hak akses dan status pengajuan. Admin akademik bertugas mengajukan pergantian dosen, sedangkan ketua jurusan bertugas menyetujui atau menolak pengajuan. Perubahan data dosen aktif hanya dilakukan apabila pengajuan telah disetujui.
+
+**Gambar 4.7. Activity Diagram Pergantian Dosen Pengampu**
+
+```mermaid
+flowchart TD
+    A([Mulai]) --> B[Pengguna membuka menu pergantian dosen]
+    B --> C{Memeriksa hak akses RBAC}
+
+    C -->|Tidak memiliki hak akses| D[Menolak akses]
+    D --> E([Selesai])
+
+    C -->|Admin akademik| F[Admin mengisi data pergantian dosen dan alasan]
+    F --> G[Memvalidasi data kelas dan dosen]
+    G --> H{Data valid dan tidak ada pengajuan aktif lain?}
+
+    H -->|Tidak| I[Menampilkan pesan kesalahan]
+    I --> F
+
+    H -->|Ya| J[Menyimpan pengajuan berstatus Draf]
+    J --> K[Mengajukan pergantian dosen]
+    K --> L[Mengubah status menjadi Menunggu Persetujuan]
+    L --> M[Mencatat aktivitas pengajuan pada Audit Log]
+    M --> N[Menampilkan pengajuan kepada ketua jurusan]
+
+    N --> O[Ketua jurusan membuka detail pengajuan]
+    O --> P[Memeriksa hak akses ketua jurusan]
+    P --> Q{Hak akses valid?}
+
+    Q -->|Tidak| R[Menolak akses]
+    R --> E
+
+    Q -->|Ya| S[Ketua jurusan meninjau pengajuan]
+    S --> T{Keputusan ketua jurusan}
+
+    T -->|Ditolak| U[Mengubah status menjadi Ditolak]
+    U --> V[Mencatat keputusan dan alasan penolakan pada Audit Log]
+    V --> W[Menampilkan status penolakan kepada admin]
+    W --> E
+
+    T -->|Disetujui| X[Memeriksa status pengajuan dan kendali konkurensi]
+    X --> Y{Pengajuan masih valid dan belum diproses?}
+
+    Y -->|Tidak| Z[Menolak perubahan karena konflik status atau kelas]
+    Z --> AA[Mencatat hasil pemeriksaan]
+    AA --> E
+
+    Y -->|Ya| AB[Memulai transaksi basis data]
+    AB --> AC[Memperbarui dosen pengampu aktif]
+    AC --> AD[Mengubah status pengajuan menjadi Disetujui]
+    AD --> AE[Menyimpan catatan Audit Log]
+    AE --> AF[Menyimpan event InstructorChanged ke Transactional Outbox]
+    AF --> AG{Transaksi berhasil?}
+
+    AG -->|Tidak| AH[Membatalkan transaksi]
+    AH --> AI[Menampilkan kegagalan pemrosesan]
+    AI --> E
+
+    AG -->|Ya| AJ[Transaksi berhasil disimpan]
+    AJ --> AK[Event Relay membaca Outbox setiap 5 detik]
+    AK --> AL[Menerbitkan event ke Event Bus]
+    AL --> AM[Modul pelanggan menerima event]
+    AM --> AN[Memeriksa eventId dan memproses event secara idempoten]
+    AN --> AO[Memperbarui referensi dosen pada modul terkait]
+    AO --> AP{Pemrosesan berhasil?}
+
+    AP -->|Tidak| AQ[Melakukan pengiriman ulang dengan jeda maksimal 30 detik]
+    AQ --> AM
+
+    AP -->|Ya| AR[Mencatat hasil pemrosesan pelanggan]
+    AR --> AS([Selesai])
+```
+
+**Penjelasan Activity Diagram:**
+
+1. Proses dimulai ketika pengguna membuka menu pergantian dosen. Sistem memeriksa hak akses berdasarkan mekanisme RBAC pada sisi server.
+2. Jika pengguna merupakan admin akademik, sistem menampilkan formulir pengajuan pergantian dosen. Admin mengisi data kelas, dosen lama, dosen baru, dan alasan pergantian.
+3. Sistem memvalidasi data kelas dan dosen serta memeriksa apakah terdapat pengajuan aktif lain pada kelas yang sama. Jika data tidak valid atau terdapat konflik, sistem menampilkan pesan kesalahan.
+4. Jika data valid, sistem menyimpan pengajuan dengan status Draf. Setelah admin mengajukan perubahan, status berubah menjadi Menunggu Persetujuan dan aktivitas pengajuan dicatat pada Audit Log.
+5. Ketua jurusan membuka dan meninjau detail pengajuan. Sistem kembali memeriksa hak akses untuk memastikan keputusan hanya dilakukan oleh ketua jurusan.
+6. Ketua jurusan dapat menyetujui atau menolak pengajuan. Jika ditolak, sistem mengubah status menjadi Ditolak dan mencatat keputusan beserta alasan penolakan pada Audit Log.
+7. Jika disetujui, sistem memeriksa kembali status pengajuan dan kendali konkurensi untuk mencegah perubahan yang saling bertentangan.
+8. Apabila pemeriksaan berhasil, sistem memperbarui dosen pengampu aktif, mengubah status pengajuan menjadi Disetujui, menyimpan catatan Audit Log, dan mencatat event `InstructorChanged` ke dalam *Transactional Outbox* pada transaksi basis data yang sama.
+9. Setelah transaksi berhasil, Event Relay membaca data dari *Transactional Outbox* setiap 5 detik dan menerbitkan event ke Event Bus.
+10. Modul jadwal, KRS, presensi, nilai, dan hak input nilai menerima event untuk memperbarui referensi dosen pengampu. Setiap pelanggan memeriksa `eventId` agar pemrosesan bersifat idempoten.
+11. Jika pemrosesan pada modul pelanggan mengalami kegagalan, sistem melakukan pengiriman ulang dengan jeda percobaan maksimal 30 detik. Jika berhasil, pelanggan mencatat hasil pemrosesannya.
+
+Activity Diagram ini menunjukkan bahwa perubahan dosen pengampu membutuhkan persetujuan ketua jurusan dan tidak dapat dilakukan hanya berdasarkan pengajuan admin akademik. Mekanisme RBAC membatasi tindakan berdasarkan peran, sedangkan Audit Log mencatat aktivitas perubahan. Penyebaran informasi ke modul akademik dilakukan secara asinkron melalui *Transactional Outbox* dan Event Bus. Catatan presensi dan nilai yang telah tersimpan tetap mempertahankan hubungan dengan dosen yang mengampu pada waktu catatan tersebut dibuat.
+
+### 4.3.3 State Machine Diagram
+
+State Machine Diagram menggambarkan siklus perubahan status pengajuan pergantian dosen pengampu, mulai dari pengajuan dibuat hingga memperoleh keputusan dari ketua jurusan. Diagram ini menunjukkan kondisi yang dapat menyebabkan perubahan status serta tindakan yang dilakukan sistem pada setiap transisi.
+
+**Gambar 4.8. State Machine Diagram Pengajuan Pergantian Dosen Pengampu**
+
+```mermaid
+stateDiagram-v2
+    [*] --> Draf
+
+    Draf --> MenungguPersetujuan: Admin mengajukan perubahan
+    Draf --> Dibatalkan: Admin membatalkan pengajuan
+
+    MenungguPersetujuan --> DalamPemeriksaan: Ketua jurusan membuka pengajuan
+
+    DalamPemeriksaan --> Disetujui: Ketua jurusan menyetujui
+    DalamPemeriksaan --> Ditolak: Ketua jurusan menolak
+    DalamPemeriksaan --> MenungguPersetujuan: Pemeriksaan belum selesai
+
+    MenungguPersetujuan --> Dibatalkan: Pengajuan dibatalkan sebelum diproses
+
+    Disetujui --> SinkronisasiBerlangsung: Event diterbitkan ke Event Bus
+    SinkronisasiBerlangsung --> Selesai: Seluruh modul berhasil diperbarui
+    SinkronisasiBerlangsung --> SinkronisasiGagal: Terjadi kegagalan pemrosesan
+    SinkronisasiGagal --> SinkronisasiBerlangsung: Pengiriman ulang event
+    SinkronisasiGagal --> PerluIntervensi: Batas percobaan ulang tercapai
+
+    Ditolak --> [*]
+    Dibatalkan --> [*]
+    Selesai --> [*]
+    PerluIntervensi --> [*]
+```
+
+**Penjelasan State Machine Diagram:**
+
+| Status | Penjelasan |
+|---|---|
+| Draf | Pengajuan telah dibuat oleh admin akademik, tetapi belum dikirim untuk memperoleh persetujuan. |
+| Menunggu Persetujuan | Pengajuan telah dikirim dan menunggu keputusan ketua jurusan. |
+| Dalam Pemeriksaan | Ketua jurusan sedang meninjau data dan alasan pergantian dosen. |
+| Disetujui | Ketua jurusan telah menyetujui pergantian dosen dan sistem menyimpan perubahan dosen pengampu aktif. |
+| Ditolak | Pengajuan ditolak oleh ketua jurusan dan alasan penolakan dicatat dalam Audit Log. |
+| Dibatalkan | Pengajuan dibatalkan sebelum memperoleh keputusan persetujuan. |
+| Sinkronisasi Berlangsung | Event pergantian dosen sedang diteruskan melalui Event Bus ke modul akademik terkait. |
+| Sinkronisasi Gagal | Terdapat satu atau lebih modul yang gagal memproses event sehingga sistem melakukan pengiriman ulang. |
+| Perlu Intervensi | Pengiriman ulang telah mencapai batas percobaan dan memerlukan pemeriksaan atau penanganan oleh pihak berwenang. |
+| Selesai | Seluruh modul pelanggan berhasil memproses perubahan dosen pengampu. |
+
+**Aturan Transisi Status:**
+
+1. Pengajuan hanya dapat dikirim oleh admin akademik yang memiliki hak akses sesuai RBAC.
+2. Pengajuan yang dikirim berubah dari Draf menjadi Menunggu Persetujuan.
+3. Ketua jurusan dapat membuka pengajuan untuk melakukan pemeriksaan sebelum memberikan keputusan.
+4. Pengajuan hanya dapat berubah menjadi Disetujui atau Ditolak berdasarkan keputusan ketua jurusan.
+5. Ketika pengajuan disetujui, sistem memperbarui dosen pengampu aktif dan menyimpan event `InstructorChanged` ke dalam *Transactional Outbox*.
+6. Status Sinkronisasi Berlangsung menunjukkan bahwa event sedang diproses oleh modul akademik terkait.
+7. Jika terdapat kegagalan pemrosesan, sistem melakukan pengiriman ulang. Jika batas percobaan tercapai, status berubah menjadi Perlu Intervensi.
+8. Status Selesai diberikan setelah seluruh modul pelanggan berhasil memproses perubahan.
+
+State Machine Diagram ini memastikan bahwa setiap pengajuan pergantian dosen memiliki siklus status yang jelas. Pengelolaan status mencegah perubahan dilakukan tanpa persetujuan dan membantu sistem memantau proses sinkronisasi antarmodul. Dengan demikian, perubahan dosen pengampu dapat ditelusuri dari tahap pengajuan hingga seluruh modul akademik selesai diperbarui.
