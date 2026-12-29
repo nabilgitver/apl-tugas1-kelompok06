@@ -1,5 +1,186 @@
 # BAB IV. DESAIN, DIAGRAM, DAN VIEWS
 
+## 4.1 Ikhtisar Struktur dan Views
+
+Rancangan didokumentasikan dengan pemetaan 4+1 *views*. Nama elemen, antarmuka, dan status dijaga sama pada seluruh diagram. Notasi mengikuti UML 2.5.1.
+
+**Tabel 4.1.1. Pemetaan 4+1 views**
+
+| View | Diagram | Fokus | Driver utama |
+|---|---|---|---|
+| Scenario (+1) | Use case | Aktor, batas sistem, dan fungsi utama | UC-01 sampai UC-06 |
+| Logical | Class | Kelas, atribut, operasi, dan relasi | QA-01, QA-04, QA-06, CRN-01 |
+| Process | Sequence | Urutan interaksi pergantian dosen | QA-01, QA-05 |
+| Development | Component dan package | Komponen dan antarmuka | QA-06, CRN-08 |
+| Physical | Deployment | Penempatan komponen pada node | CON-01, CRN-06 |
+
+### 4.1.1 Scenario View: Use Case Diagram
+
+Use case diagram menunjukkan fungsi subsistem *Academic Management* dari sudut pandang aktor. Batas sistem adalah subsistem itu sendiri. Aktor di luar batas adalah admin akademik, ketua jurusan, tim TI SIAKAD, mahasiswa, dan dosen pengampu baru. UC-01 sampai UC-05 mengikuti Tabel 2.1. UC-06 (pemeriksaan hak akses) ditambahkan agar penerapan RBAC (ADR-004) tampak pada diagram.
+
+![Use Case Diagram](../diagram/usecase.png)
+
+**Gambar 4.7. Use Case Diagram Subsistem Academic Management**
+
+**Tabel 4.1.2. Use case, aktor, dan relasi**
+
+| ID | Use case | Aktor | Relasi | Driver |
+|---|---|---|---|---|
+| UC-01 | Mengajukan pergantian dosen | Admin akademik | «include» UC-06 | QA-03, QA-04 |
+| UC-02 | Menyetujui atau menolak pergantian | Ketua jurusan | «include» UC-06 | QA-01, QA-03, CRN-05 |
+| UC-03 | Menyinkronkan data dosen | Sistem (tanpa aktor manusia) | «extend» UC-02, kondisi: pengajuan disetujui | QA-01, QA-05, CRN-02 |
+| UC-04 | Melihat data dosen terbaru | Mahasiswa, dosen pengampu baru | Tidak ada | QA-02, CRN-04 |
+| UC-05 | Menelusuri riwayat pergantian | Ketua jurusan, tim TI SIAKAD | «include» UC-06 | QA-04, CRN-03, CRN-07 |
+| UC-06 | Memeriksa hak akses (RBAC) | Disertakan oleh UC-01, UC-02, UC-05 | Tidak ada | QA-03, CON-04 |
+
+UC-03 digambar sebagai *extend* karena penyebaran perubahan hanya terjadi bila ketua jurusan menyetujui, dan dijalankan sistem melalui Event Relay. UC-04 hanya membaca dosen aktif sehingga tidak menyertakan UC-06.
+
+**Skenario utama (UC-01 sampai UC-04):**
+
+1. Admin akademik memilih kelas, dosen pengganti, dan alasan (UC-01). Sistem memeriksa hak akses (UC-06) dan menyimpan pengajuan berstatus Menunggu Persetujuan.
+2. Ketua jurusan membuka pengajuan, lalu menyetujuinya (UC-02). Sistem memeriksa peran ketua jurusan (UC-06).
+3. Dosen aktif, log audit, dan *outbox* disimpan dalam satu transaksi.
+4. Sistem menyebarkan event `InstructorChanged` ke modul jadwal, KRS, presensi, nilai, dan hak input nilai (UC-03).
+5. Mahasiswa dan dosen pengampu baru membuka SIAKAD dan melihat dosen yang baru (UC-04).
+
+**Skenario alternatif:** bila ketua jurusan menolak, status menjadi Ditolak dan data dosen aktif tidak berubah. Urutan interaksi rinci ada pada Gambar 4.6.
+
+### 4.1.2 Logical View: Class Diagram
+
+Class diagram menggambarkan struktur kelas pada lapisan aplikasi, domain, data, dan integrasi. Nama kelas sama dengan Gambar 4.3 (*Observer*) dan Gambar 4.4 (*State*). Kelas modul lama dan *adapter* (Gambar 4.5) serta kelas presensi dan nilai milik modul masing-masing tidak digambar ulang. Karena struktur internal SIAKAD tidak dapat diamati (CON-03), kelas pada diagram adalah **rancangan usulan**, bukan salinan struktur SIAKAD saat ini.
+
+```mermaid
+classDiagram
+    direction LR
+    class Pengguna {
+        -penggunaId
+        -nama
+        -peran : Peran
+    }
+    class Peran {
+        <<enumeration>>
+        AdminAkademik
+        KetuaJurusan
+        Dosen
+        Mahasiswa
+        TimTI
+    }
+    class Dosen {
+        -dosenId
+        -nama
+    }
+    class KelasKuliah {
+        -kelasId
+        -kodeMataKuliah
+        -semester
+        -dosenAktifId
+        +ambilDosenAktif() Dosen
+    }
+    class PengajuanPergantian {
+        -pengajuanId
+        -kelasId
+        -dosenLamaId
+        -dosenBaruId
+        -alasan
+        -versi
+        -status : StatusPengajuan
+        +ajukan(pengguna)
+        +setujui(pengguna)
+        +tolak(pengguna, alasan)
+    }
+    class StatusPengajuan {
+        <<interface>>
+        +ajukan(pengajuan, pengguna)
+        +setujui(pengajuan, pengguna)
+        +tolak(pengajuan, pengguna, alasan)
+    }
+    class LogAudit {
+        -logId
+        -waktu
+        -penggunaId
+        -pengajuanId
+        -dosenLamaId
+        -dosenBaruId
+        -alasan
+        -statusPengajuan
+        +tambah(entri)
+        +cariRiwayat(kelasId)
+    }
+    class OutboxEvent {
+        -eventId
+        -waktuDibuat
+        -diterbitkan : boolean
+        +tandaiTerbit()
+    }
+    class InstructorChanged {
+        -eventId
+        -kelasId
+        -dosenLamaId
+        -dosenBaruId
+        -waktu
+    }
+    class PengampuanService {
+        +ajukanPergantian(pengguna, kelasId, dosenBaruId, alasan)
+        +putuskanPengajuan(pengguna, pengajuanId, setuju, alasan)
+        +lihatDosenAktif(kelasId) Dosen
+        +telusuriRiwayat(pengguna, kelasId)
+    }
+    class AuthorizationService {
+        +periksaHak(pengguna, operasi) boolean
+    }
+    class EventRelay {
+        +terbitkanEventTertunda()
+    }
+    class EventBus {
+        +subscribe(pelanggan)
+        +publish(event)
+    }
+    class InstructorChangedSubscriber {
+        <<interface>>
+        +handle(event)
+    }
+
+    PengampuanService ..> AuthorizationService : memeriksa hak
+    PengampuanService ..> PengajuanPergantian : mengelola
+    PengampuanService ..> KelasKuliah : membaca dosen aktif
+    PengampuanService ..> LogAudit : mencatat
+    PengampuanService ..> OutboxEvent : menyimpan event
+    Pengguna --> Peran
+    KelasKuliah "0..*" --> "1" Dosen : dosen aktif
+    PengajuanPergantian "0..*" --> "1" KelasKuliah : untuk kelas
+    PengajuanPergantian "0..*" --> "1" Dosen : dosenLama dan dosenBaru
+    PengajuanPergantian o-- "1" StatusPengajuan
+    LogAudit "0..*" --> "1" PengajuanPergantian : mencatat
+    LogAudit "0..*" --> "1" Pengguna : dilakukan oleh
+    OutboxEvent "1" *-- "1" InstructorChanged : memuat
+    EventRelay ..> OutboxEvent : membaca
+    EventRelay ..> EventBus : menerbitkan
+    EventBus o-- "0..*" InstructorChangedSubscriber
+```
+
+**Gambar 4.8. Class Diagram (Logical View)**
+
+**Tabel 4.1.3. Tanggung jawab kelas dan komponen terkait**
+
+| Kelas | Lapisan | Tanggung jawab | Komponen / keputusan |
+|---|---|---|---|
+| `PengampuanService` | Application | Mengatur alur UC-01, UC-02, UC-04, dan UC-05 | Modul Pengampuan |
+| `AuthorizationService` | Application | Memeriksa peran di sisi server | Autentikasi dan RBAC, ADR-004 |
+| `KelasKuliah`, `Dosen` | Domain | Menyimpan dosen pengampu aktif sebagai sumber data tunggal | Modul Pengampuan, ADR-001 |
+| `PengajuanPergantian`, `StatusPengajuan` | Domain | Aturan status pengajuan | Pola *State* (Gambar 4.4) |
+| `Pengguna`, `Peran` | Domain | Identitas dan peran pemanggil | RBAC |
+| `LogAudit` | Data | Riwayat perubahan; hanya dapat ditambah | Audit Log, ADR-005 |
+| `OutboxEvent`, `InstructorChanged` | Data | Event yang disimpan satu transaksi dengan perubahan | *Transactional Outbox*, ADR-002 |
+| `EventRelay`, `EventBus`, `InstructorChangedSubscriber` | Integration | Menerbitkan event dan menjangkau pelanggan | Event Relay, Event Bus (Gambar 4.3) |
+
+**Aturan yang tercermin pada diagram:**
+
+- Hanya `PengampuanService` yang mengubah `KelasKuliah.dosenAktifId`, yaitu pada transaksi persetujuan. Ini menjaga satu sumber data dosen (CRN-01).
+- `LogAudit` hanya memiliki operasi `tambah` dan `cariRiwayat`. Tidak ada operasi ubah atau hapus, sesuai pendekatan *append-only* (ADR-005).
+- `PengajuanPergantian` menyimpan `versi` untuk menolak perubahan bersamaan pada satu pengajuan (CRN-05).
+- Riwayat presensi dan nilai tetap terhubung dengan dosen lama karena kelasnya tidak diubah oleh diagram ini (CRN-03).
+
+
 ## 4.2 Gaya dan Pola Arsitektur
 
 Bagian ini merangkum gaya dan pola arsitektur yang diputuskan pada BAB III, lalu menunjukkan penerapannya pada tingkat kelas melalui tiga pola desain. Gambar di bagian ini terpisah dari *blueprint* arsitektur.
